@@ -67,6 +67,8 @@ export interface EtfDetail extends EtfSummary {
   account: null | {
     address: string;
     shares: number;
+    /** Exact share balance in wei, for "Max" redeems (the float in `shares` can round above the balance). */
+    sharesWei: string;
     valueUsd: number;
     cash: number;
     isManager: boolean;
