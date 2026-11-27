@@ -89,22 +89,28 @@ export default function PortfolioPage() {
     return (
       <div className="space-y-6">
         {header}
-        <Card className="py-6">
-          <CardHeader>
-            <CardTitle>Log in to see your portfolio</CardTitle>
-            <CardDescription>
-              Use any wallet, or sign in with email or a social account. You can browse ITFs without logging in.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Button onClick={() => connect().catch((e) => setError(txErrorMessage(e)))}>
-              <Wallet className="mr-1 h-4 w-4" /> Log in
-            </Button>
-            <Button variant="outline" asChild>
-              <Link href="/dashboard/etfs">Explore ITFs</Link>
-            </Button>
-          </CardContent>
-        </Card>
+        <section className="relative overflow-hidden rounded-xl border bg-card">
+          <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+          <div className="relative flex flex-col items-start gap-6 p-6 sm:p-10 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-lg">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl border bg-secondary text-primary">
+                <Wallet className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h2 className="mt-5 text-2xl font-semibold">Log in to see your portfolio</h2>
+              <p className="mt-2 text-muted-foreground">
+                Use any wallet, or sign in with email or a social account. You can browse ITFs without logging in.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button size="lg" onClick={() => connect().catch((e) => setError(txErrorMessage(e)))}>
+                <Wallet /> Log in
+              </Button>
+              <Button size="lg" variant="outline" asChild>
+                <Link href="/dashboard/etfs">Explore ITFs</Link>
+              </Button>
+            </div>
+          </div>
+        </section>
         <HowItWorks />
       </div>
     );
@@ -260,9 +266,12 @@ function HowItWorks() {
         ['Stock baskets on Base', 'Each ITF is an ERC-20 share in a basket of tokenized stocks, priced at live NAV.'],
         ['Buy and redeem at NAV', 'Pay tUSDC to buy; redeem for tUSDC or take the stocks themselves, even if the ITF is paused.'],
         ['Anyone can manage', 'Launch an ITF, set its weights and fees, and earn new shares as the fund grows.'],
-      ].map(([t, b]) => (
+      ].map(([t, b], i) => (
         <Card key={t}>
           <CardHeader>
+            <span className="mb-2 w-fit rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary">
+              {String(i + 1).padStart(2, '0')}
+            </span>
             <CardTitle className="text-base">{t}</CardTitle>
             <CardDescription>{b}</CardDescription>
           </CardHeader>
@@ -276,7 +285,7 @@ function Step({ n, title, done, children }: { n: number; title: string; done?: b
   return (
     <div className="rounded-md border p-4 text-sm text-muted-foreground">
       <div className="mb-1 flex items-center gap-2 font-medium text-foreground">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs text-primary">{done ? '✓' : n}</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-primary/30 bg-primary/10 font-mono text-[11px] text-primary">{done ? '✓' : n}</span>
         {title}
       </div>
       {children}

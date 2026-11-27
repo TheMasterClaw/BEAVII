@@ -143,7 +143,7 @@ export function CreateETFForm() {
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">1. Name your ITF</CardTitle>
+            <CardTitle className="flex items-center gap-2.5 text-base"><span className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary">01</span>Name your ITF</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-[1fr_160px]">
             <div className="space-y-1.5">
@@ -167,7 +167,7 @@ export function CreateETFForm() {
                 id="etf-desc"
                 rows={2}
                 maxLength={280}
-                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-background/40"
                 placeholder="Chipmakers and cloud platforms powering AI, rebalanced monthly."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -179,7 +179,7 @@ export function CreateETFForm() {
         <Card>
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div>
-              <CardTitle className="text-base">2. Pick stocks and weights</CardTitle>
+              <CardTitle className="flex items-center gap-2.5 text-base"><span className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary">02</span>Pick stocks and weights</CardTitle>
               <CardDescription>
                 Up to {FEE_LIMITS.maxAssets} stocks from {available.length} listed. Weights must total 100%.
               </CardDescription>
@@ -258,7 +258,7 @@ export function CreateETFForm() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">3. Set your fees</CardTitle>
+            <CardTitle className="flex items-center gap-2.5 text-base"><span className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary">03</span>Set your fees</CardTitle>
             <CardDescription>
               Fees are paid to you as new ITF shares, so your earnings grow with the fund. You can lower fees at any time.
               Raising them waits {FEE_LIMITS.timelockDays} days so holders can leave first.
@@ -318,7 +318,7 @@ export function CreateETFForm() {
         </Card>
 
         <Card>
-          <CardContent className="space-y-3 pt-6">
+          <CardContent className="space-y-3">
             {problems.length > 0 && (
               <ul className="space-y-1 text-xs text-muted-foreground">
                 {problems.map((p) => (
@@ -327,7 +327,7 @@ export function CreateETFForm() {
               </ul>
             )}
             {error && (
-              <p role="alert" className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm">
+              <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm">
                 {error}
               </p>
             )}

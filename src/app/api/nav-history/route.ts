@@ -27,6 +27,11 @@ export async function GET(req: NextRequest) {
       { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600' } },
     );
   } catch (e) {
+    // Database configured but the etf_nav_history migration not applied yet: treat history as off, not as an outage.
+    if (String((e as Error)?.message).includes('PGRST205')) {
+      console.warn('nav history table missing: apply supabase/migrations/20261126000000_etf_nav_history.sql');
+      return NextResponse.json({ enabled: false, history: Object.fromEntries(etfs.map((a) => [a, []])) });
+    }
     console.error('GET /api/nav-history failed', e);
     return NextResponse.json({ error: 'Failed to read price history' }, { status: 502 });
   }
