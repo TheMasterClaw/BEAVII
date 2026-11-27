@@ -48,7 +48,7 @@ export function DashboardLayoutClient({ children }: DashboardLayoutClientProps) 
 
       {/* Sidebar: off-canvas drawer on mobile, sticky column from md up */}
       <aside
-        className={`fixed left-0 top-16 z-40 h-[calc(100dvh-4rem)] w-72 max-w-[85vw] shrink-0 overflow-y-auto border-r bg-background transition-transform duration-300 ease-in-out md:sticky md:z-auto md:w-64 md:translate-x-0 ${
+        className={`fixed left-0 top-16 z-40 h-[calc(100dvh-4rem)] w-72 max-w-[85vw] shrink-0 overflow-y-auto border-r bg-sidebar transition-transform duration-300 ease-in-out md:sticky md:z-auto md:w-64 md:translate-x-0 ${
           isSidebarOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full'
         }`}
       >
@@ -58,7 +58,7 @@ export function DashboardLayoutClient({ children }: DashboardLayoutClientProps) 
               <X className="h-5 w-5" />
             </Button>
           </div>
-          <div className="flex-1">
+          <div className="flex flex-1 flex-col">
             <ImprovedSidebarNav isCollapsed={false} />
           </div>
         </div>
@@ -66,7 +66,7 @@ export function DashboardLayoutClient({ children }: DashboardLayoutClientProps) 
 
       {/* Main content */}
       <main className="min-w-0 flex-1">
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
+        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col">
           <PageTransition className="flex-1 p-4 md:p-6 lg:p-8">
             {children}
           </PageTransition>

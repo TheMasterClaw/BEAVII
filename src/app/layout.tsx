@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Outfit } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import "./animations.css";
 import "./modern-card.css";
@@ -23,25 +23,16 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#121212' },
+    { media: '(prefers-color-scheme: light)', color: '#f7f8fa' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0d12' },
   ],
 };
 
-// Define Inter font variables
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-inter',
-})
-
-// Outfit backs the Tailwind font-sans stack. Self-hosted by next/font (variable font, one file)
-// instead of a render-blocking Google Fonts @import in globals.css.
-const outfit = Outfit({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-outfit',
-})
+// Fonts are self-hosted by next/font. Inter backs font-sans (body), Space Grotesk backs
+// font-display (headings) and JetBrains Mono backs font-mono (tickers, numbers, labels).
+const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
+const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], display: 'swap', variable: '--font-space-grotesk' });
+const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], display: 'swap', variable: '--font-jetbrains-mono' });
 
 export default function RootLayout({
   children,
@@ -49,7 +40,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${outfit.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
         {/* Apply the saved/system theme before first paint to avoid a white flash.
             Mirrors the logic in SidebarProvider. */}
@@ -59,7 +50,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={inter.className}>
+      <body className="min-h-dvh font-sans">
         {/* HydrationFix and SidebarProvider are mounted inside RootLayoutContent */}
         <ReownProvider>
           <RootLayoutContent>{children}</RootLayoutContent>

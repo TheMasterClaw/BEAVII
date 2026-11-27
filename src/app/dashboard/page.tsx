@@ -67,7 +67,7 @@ export default function PortfolioPage() {
   const header = (
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Portfolio</h1>
+        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Portfolio</h1>
         <p className="mt-1 text-muted-foreground">Your ITF holdings and the ITFs you manage on {BASE_SEPOLIA.name}.</p>
       </div>
       {account && (
@@ -119,7 +119,7 @@ export default function PortfolioPage() {
       {header}
 
       {status && (
-        <div role="status" className={`rounded-md border px-4 py-3 text-sm ${status.kind === 'ok' ? 'border-green-500/40 bg-green-500/10' : 'border-red-500/40 bg-red-500/10'}`}>
+        <div role="status" className={`rounded-md border px-4 py-3 text-sm ${status.kind === 'ok' ? 'border-success/30 bg-success/10' : 'border-destructive/30 bg-destructive/10'}`}>
           {status.msg}
           {status.tx && (
             <a className="ml-2 underline" href={explorerUrl(status.tx, 'tx')} target="_blank" rel="noreferrer">
@@ -128,7 +128,7 @@ export default function PortfolioPage() {
           )}
         </div>
       )}
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Invested in ITFs" value={data ? usd(invested) : '…'} sub={data ? `${data.positions.length} ITF${data.positions.length === 1 ? '' : 's'}` : undefined} />
@@ -184,7 +184,7 @@ export default function PortfolioPage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-left text-muted-foreground">
+              <thead className="text-left font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
                 <tr className="border-b">
                   <th className="py-2 pr-4 font-medium">ITF</th>
                   <th className="py-2 pr-4 text-right font-medium">Shares</th>
@@ -195,7 +195,7 @@ export default function PortfolioPage() {
               </thead>
               <tbody>
                 {data.positions.map((p) => (
-                  <tr key={p.etf.address} className="border-b last:border-0">
+                  <tr key={p.etf.address} className="border-b transition-colors last:border-0 hover:bg-secondary/40">
                     <td className="py-2 pr-4">
                       <div className="font-medium">{p.etf.name}</div>
                       <div className="font-mono text-xs text-muted-foreground">{p.etf.symbol}</div>
@@ -287,8 +287,8 @@ function Step({ n, title, done, children }: { n: number; title: string; done?: b
 function Kv({ k, v }: { k: string; v: string }) {
   return (
     <div>
-      <dt className="text-xs text-muted-foreground">{k}</dt>
-      <dd className="font-medium tabular-nums">{v}</dd>
+      <dt className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-muted-foreground">{k}</dt>
+      <dd className="mt-0.5 font-mono font-medium tabular-nums">{v}</dd>
     </div>
   );
 }
@@ -296,10 +296,10 @@ function Kv({ k, v }: { k: string; v: string }) {
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <Card>
-      <CardContent className="pt-6">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="text-2xl font-semibold tabular-nums">{value}</p>
-        {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+      <CardContent>
+        <p className="eyebrow">{label}</p>
+        <p className="mt-2 font-mono text-2xl font-medium tracking-tight tabular-nums">{value}</p>
+        {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
       </CardContent>
     </Card>
   );

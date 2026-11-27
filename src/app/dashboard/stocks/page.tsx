@@ -141,7 +141,7 @@ export default function TokenizedStocksPage() {
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Tokenized Stocks</h1>
+            <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Tokenized Stocks</h1>
             <Badge variant="outline">Base Sepolia · {BASE_SEPOLIA_CHAIN_ID}</Badge>
           </div>
           <p className="text-muted-foreground mt-1 max-w-2xl">
@@ -173,7 +173,7 @@ export default function TokenizedStocksPage() {
       {status && (
         <div
           role="status"
-          className={`rounded-md border px-4 py-3 text-sm ${status.kind === 'ok' ? 'border-green-500/40 bg-green-500/10' : 'border-red-500/40 bg-red-500/10'}`}
+          className={`rounded-md border px-4 py-3 text-sm ${status.kind === 'ok' ? 'border-success/30 bg-success/10' : 'border-destructive/30 bg-destructive/10'}`}
         >
           {status.msg}
           {status.tx && (
@@ -192,7 +192,7 @@ export default function TokenizedStocksPage() {
           </CardHeader>
         </Card>
       )}
-      {data?.error && <p className="text-sm text-red-500">{data.error}</p>}
+      {data?.error && <p className="text-sm text-destructive">{data.error}</p>}
 
       {data?.vault && (
         <div className="grid gap-4 md:grid-cols-4">
@@ -315,9 +315,9 @@ export default function TokenizedStocksPage() {
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <Card>
-      <CardContent className="pt-6">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="text-2xl font-semibold tabular-nums">{value}</p>
+      <CardContent>
+        <p className="eyebrow">{label}</p>
+        <p className="mt-2 font-mono text-2xl font-medium tracking-tight tabular-nums">{value}</p>
         {sub && <p className="text-xs text-muted-foreground tabular-nums">{sub}</p>}
       </CardContent>
     </Card>
@@ -328,7 +328,7 @@ function StockTable({ rows, showWeights, onDrip }: { rows: StockRow[]; showWeigh
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="text-left text-muted-foreground">
+        <thead className="text-left font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
           <tr className="border-b">
             <th className="py-2 pr-4 font-medium">Stock</th>
             {showWeights && <th className="py-2 pr-4 font-medium text-right">Weight</th>}

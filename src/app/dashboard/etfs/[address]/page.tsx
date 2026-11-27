@@ -132,7 +132,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
             ← All ITFs
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">{etf.name}</h1>
+            <h1 className="break-words font-display text-3xl font-semibold tracking-tight sm:text-4xl">{etf.name}</h1>
             <Badge variant="outline" className="font-mono">{etf.symbol}</Badge>
             {me?.isManager && <Badge>You manage this</Badge>}
             {etf.paused && <Badge variant="destructive">Paused</Badge>}
@@ -164,7 +164,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
       </div>
 
       {status && (
-        <div role="status" className={`rounded-md border px-4 py-3 text-sm ${status.kind === 'ok' ? 'border-green-500/40 bg-green-500/10' : 'border-red-500/40 bg-red-500/10'}`}>
+        <div role="status" className={`rounded-md border px-4 py-3 text-sm ${status.kind === 'ok' ? 'border-success/30 bg-success/10' : 'border-destructive/30 bg-destructive/10'}`}>
           {status.msg}
           {status.tx && (
             <a className="ml-2 underline" href={explorerUrl(status.tx, 'tx')} target="_blank" rel="noreferrer">
@@ -267,7 +267,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
         <CardContent className="space-y-6 overflow-x-auto">
           {etf.totalValueUsd > 0 && <HoldingsAllocation holdings={etf.holdings} />}
           <table className="w-full text-sm">
-            <thead className="text-left text-muted-foreground">
+            <thead className="text-left font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
               <tr className="border-b">
                 <th className="py-2 pr-4 font-medium">Stock</th>
                 <th className="py-2 pr-4 text-right font-medium">Target</th>
@@ -402,7 +402,7 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
               ))}
               <div className="flex justify-between px-3 py-2 text-sm">
                 <span className="text-muted-foreground">Total (set a stock to 0% to drop it)</span>
-                <span className={`font-medium tabular-nums ${totalBps === 10_000 ? '' : 'text-red-500'}`}>{(totalBps / 100).toFixed(2)}%</span>
+                <span className={`font-medium tabular-nums ${totalBps === 10_000 ? '' : 'text-destructive'}`}>{(totalBps / 100).toFixed(2)}%</span>
               </div>
             </div>
             <div className="flex gap-2">
@@ -415,7 +415,7 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
                 Add
               </Button>
             </div>
-            {notListed && <p className="text-xs text-red-500">{match!.testSymbol} isn&apos;t listed on the exchange yet, so an ITF can&apos;t hold it.</p>}
+            {notListed && <p className="text-xs text-destructive">{match!.testSymbol} isn&apos;t listed on the exchange yet, so an ITF can&apos;t hold it.</p>}
             <div className="flex flex-wrap gap-2">
               <Button
                 disabled={!!busy || !changed || totalBps !== 10_000}
@@ -490,10 +490,10 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <Card>
-      <CardContent className="pt-6">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="text-2xl font-semibold tabular-nums">{value}</p>
-        {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+      <CardContent>
+        <p className="eyebrow">{label}</p>
+        <p className="mt-2 font-mono text-2xl font-medium tracking-tight tabular-nums">{value}</p>
+        {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
       </CardContent>
     </Card>
   );

@@ -23,7 +23,7 @@ function Stat({ label, value, sub }: { label: string; value: React.ReactNode; su
   return (
     <div className="rounded-xl border bg-card p-4">
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
+      <div className="mt-2 font-mono text-2xl font-medium tracking-tight tabular-nums">{value}</div>
       {sub && <div className="mt-1 text-xs text-muted-foreground">{sub}</div>}
     </div>
   );
@@ -55,7 +55,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <div className="space-y-10">
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Platform admin</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Platform admin</h1>
           <p className={`mt-1 flex items-center gap-1.5 text-sm ${W.cls}`}>
             <W.icon className="h-4 w-4" />
             {worst === 'ok' ? 'All systems healthy' : `${s.health.filter((c) => c.status !== 'ok').length} check(s) need attention`}
@@ -111,7 +111,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <dl className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg border bg-card p-3 text-sm sm:grid-cols-4">
           {Object.entries(s.runtime).map(([k, v]) => (
             <div key={k}>
-              <dt className="text-xs text-muted-foreground">{k}</dt>
+              <dt className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-muted-foreground">{k}</dt>
               <dd className="font-mono text-xs">{v}</dd>
             </div>
           ))}

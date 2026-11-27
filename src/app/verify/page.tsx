@@ -126,7 +126,7 @@ export default function VerifyPage() {
             <p className="text-sm text-muted-foreground">No X account is linked to this wallet yet.</p>
           )}
 
-          {notice && <p className="text-sm text-green-600" role="status">{notice}</p>}
+          {notice && <p className="text-sm text-success" role="status">{notice}</p>}
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
         </CardContent>
 

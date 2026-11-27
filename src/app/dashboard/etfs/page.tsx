@@ -53,7 +53,7 @@ export default function EtfDirectoryPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">ITFs</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">ITFs</h1>
           <p className="mt-1 text-muted-foreground">Stock baskets built and managed by the community on Base Sepolia.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -68,14 +68,14 @@ export default function EtfDirectoryPage() {
         </div>
       </div>
 
-      <div role="tablist" className="inline-flex rounded-md border p-1 text-sm">
+      <div role="tablist" className="inline-flex rounded-lg border bg-card p-1 font-mono text-xs">
         {(['all', 'mine'] as const).map((t) => (
           <button
             key={t}
             role="tab"
             aria-selected={tab === t}
             onClick={() => setTab(t)}
-            className={`rounded px-3 py-1 ${tab === t ? 'bg-muted font-medium' : 'text-muted-foreground'}`}
+            className={`rounded-md px-3 py-1.5 transition-colors ${tab === t ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:text-foreground'}`}
           >
             {t === 'all' ? 'All ITFs' : 'Managed by you'}
           </button>
@@ -90,7 +90,7 @@ export default function EtfDirectoryPage() {
         </div>
       )}
 
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       {mine && !account ? (
         <EmptyState title="Connect a wallet" body="Connect the wallet you launched ITFs with to see what they've earned." />
@@ -138,8 +138,8 @@ export default function EtfDirectoryPage() {
 function Kv({ k, v }: { k: string; v: string }) {
   return (
     <div>
-      <dt className="text-xs text-muted-foreground">{k}</dt>
-      <dd className="font-medium tabular-nums">{v}</dd>
+      <dt className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-muted-foreground">{k}</dt>
+      <dd className="mt-0.5 font-mono font-medium tabular-nums">{v}</dd>
     </div>
   );
 }
@@ -147,9 +147,9 @@ function Kv({ k, v }: { k: string; v: string }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <Card>
-      <CardContent className="pt-6">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="text-2xl font-semibold tabular-nums">{value}</p>
+      <CardContent>
+        <p className="eyebrow">{label}</p>
+        <p className="mt-2 font-mono text-2xl font-medium tracking-tight tabular-nums">{value}</p>
       </CardContent>
     </Card>
   );

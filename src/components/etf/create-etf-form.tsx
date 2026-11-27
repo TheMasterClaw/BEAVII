@@ -249,7 +249,7 @@ export function CreateETFForm() {
                 ))}
                 <div className="flex justify-between px-3 py-2 text-sm">
                   <span className="text-muted-foreground">Total</span>
-                  <span className={`tabular-nums font-medium ${totalBps === 10_000 ? '' : 'text-red-500'}`}>{(totalBps / 100).toFixed(2)}%</span>
+                  <span className={`tabular-nums font-medium ${totalBps === 10_000 ? '' : 'text-destructive'}`}>{(totalBps / 100).toFixed(2)}%</span>
                 </div>
               </div>
             )}
@@ -277,7 +277,7 @@ export function CreateETFForm() {
                 value={feeRecipient}
                 onChange={(e) => setFeeRecipient(e.target.value.trim())}
               />
-              {recipientError && <p className="text-xs text-red-500">{recipientError}</p>}
+              {recipientError && <p className="text-xs text-destructive">{recipientError}</p>}
             </div>
           </CardContent>
         </Card>

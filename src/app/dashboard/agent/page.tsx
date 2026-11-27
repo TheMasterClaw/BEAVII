@@ -54,7 +54,7 @@ export default function ProtocolAgentPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Protocol Agent</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Protocol Agent</h1>
           <p className="mt-1 max-w-2xl text-muted-foreground">
             The server key that pushes live NAV prices onchain and rebalances the flagship ITF on a weekday schedule. Your own
             AI agents live on <Link className="underline" href="/dashboard/agents">Your Agents</Link>.
@@ -73,7 +73,7 @@ export default function ProtocolAgentPage() {
           </CardHeader>
         </Card>
       )}
-      {s?.error && <p className="text-sm text-red-500">{s.error}</p>}
+      {s?.error && <p className="text-sm text-destructive">{s.error}</p>}
 
       {s?.address && (
         <div className="grid gap-4 md:grid-cols-2">

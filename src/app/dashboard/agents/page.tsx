@@ -177,7 +177,7 @@ export default function AgentsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Agents</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Agents</h1>
           <p className="mt-1 max-w-2xl text-muted-foreground">
             Connect your own AI agent (Hermes, OpenClaw, a Grok bot…). Each agent gets its own wallet. It can trade what you send it,
             or your funds only up to what you allow on-chain, and anything it buys or sells with your funds comes straight back to you.
@@ -190,7 +190,7 @@ export default function AgentsPage() {
         )}
       </div>
 
-      {error && <p className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-500">{error}</p>}
+      {error && <p className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-destructive">{error}</p>}
       {notice && <p className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-600">{notice}</p>}
 
       {newKey && <KeyReveal name={newKey.name} apiKey={newKey.key} onClose={() => setNewKey(null)} />}
@@ -475,8 +475,8 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 function Kv({ k, v }: { k: string; v: string }) {
   return (
     <div>
-      <dt className="text-xs text-muted-foreground">{k}</dt>
-      <dd className="font-medium tabular-nums">{v}</dd>
+      <dt className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-muted-foreground">{k}</dt>
+      <dd className="mt-0.5 font-mono font-medium tabular-nums">{v}</dd>
     </div>
   );
 }
