@@ -4,7 +4,10 @@
  */
 import { ethers } from 'ethers';
 import { CASH_TOKEN, DEPLOYMENT, EXCHANGE_ADDRESS, FACTORY_ADDRESS, HAS_EXCHANGE, STOCKS, STOCK_VAULT } from '@/config/base-sepolia';
-import { MULTICALL3, b20Iface, exchangeIface, getBaseSepoliaProvider, getStockAgentSigner, multicall } from '@/lib/stock-vault';
+import { MULTICALL3, PUBLIC_BASE_SEPOLIA_RPC, b20Iface, exchangeIface, getBaseSepoliaProvider, getStockAgentSigner, multicall } from '@/lib/stock-vault';
+import { fallbackRpcUrls, rpcFailoverStats, rpcHost } from '@/lib/rpc-failover';
+import { navHistory } from '@/lib/nav-history/store';
+import { STALE_PRICE_SEC } from '@/lib/utils';
 import { listEtfs, readEtfSummary, type EtfSummary } from '@/lib/etf';
 import { fetchTokenizedStocks } from '@/lib/tokenized-stocks';
 import { agentStore, agentStoreBackend, type AgentRecord } from '@/lib/agent-accounts/store';
@@ -55,6 +58,8 @@ export type AdminSnapshot = {
 };
 
 const LOW_SIGNER_ETH = 0.01;
+/** The price cron runs daily (21:15 UTC); a newest price older than this means it hasn't run. */
+const SYNC_OVERDUE_SEC = STALE_PRICE_SEC;
 const msgOf = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 200);
 
 async function timed<T>(fn: () => Promise<T>): Promise<{ value?: T; error?: string; ms: number }> {
@@ -101,7 +106,7 @@ export async function collectAdminSnapshot(): Promise<AdminSnapshot> {
   const health: Check[] = [];
 
   // Independent probes in parallel. listEtfs is the slow one (sequential RPC chunks).
-  const [rpc, store, etfsRes, signerRes, coinbase, prices, flagshipRes, cashSupplyRes] = await Promise.all([
+  const [rpc, store, etfsRes, signerRes, coinbase, prices, flagshipRes, cashSupplyRes, navRes] = await Promise.all([
     timed(async () => {
       const block = await provider.getBlock('latest');
       if (!block) throw new Error('no latest block');
@@ -123,13 +128,30 @@ export async function collectAdminSnapshot(): Promise<AdminSnapshot> {
       ]);
       const now = Math.floor(Date.now() / 1000);
       const ages = updated.filter((u): u is bigint => u !== null && u > BigInt(0)).map((u) => now - Number(u));
-      return { maxAge: Number(maxAge), priced: ages.length, total: listed.length, stale: ages.filter((a) => a > Number(maxAge)).length, oldest: ages.length ? Math.max(...ages) : null, newest: ages.length ? Math.min(...ages) : null };
+      return {
+        maxAge: Number(maxAge),
+        priced: ages.length,
+        total: listed.length,
+        stale: ages.filter((a) => a > Number(maxAge)).length,
+        // Missed the last daily sync but still tradable: held back (big move / sources disagree) or skipped by the guard.
+        lagging: ages.filter((a) => a > SYNC_OVERDUE_SEC && a <= Number(maxAge)).length,
+        oldest: ages.length ? Math.max(...ages) : null,
+        newest: ages.length ? Math.min(...ages) : null,
+      };
     }),
     timed(async () => (STOCK_VAULT.address ? readEtfSummary(STOCK_VAULT.address) : null)),
     timed(async () => {
       if (!CASH_TOKEN.address) return null;
       const [supply] = await multicall<bigint>([{ target: CASH_TOKEN.address, iface: b20Iface, fn: 'totalSupply' }]);
       return supply === null ? null : Number(ethers.formatUnits(supply, CASH_TOKEN.decimals));
+    }),
+    // NAV history: configured, table present, and recent. Reads the flagship's last week (one small query).
+    timed(async () => {
+      if (!navHistory.enabled()) return { enabled: false as const };
+      const probe = STOCK_VAULT.address;
+      if (!probe) return { enabled: true as const, latest: null };
+      const pts = await navHistory.range(probe, Math.floor(Date.now() / 1000) - 7 * 86_400);
+      return { enabled: true as const, latest: pts.length ? pts[pts.length - 1].t : null };
     }),
   ]);
 
@@ -143,6 +165,20 @@ export async function collectAdminSnapshot(): Promise<AdminSnapshot> {
       ms: rpc.ms,
     });
   } else health.push({ name: 'Base Sepolia RPC', status: 'down', detail: rpc.error ?? 'unreachable', ms: rpc.ms });
+
+  {
+    const primary = process.env.BASE_SEPOLIA_RPC_URL || process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL || PUBLIC_BASE_SEPOLIA_RPC;
+    const fallbacks = fallbackRpcUrls(primary, PUBLIC_BASE_SEPOLIA_RPC);
+    const f = rpcFailoverStats;
+    const recent = f.count > 0 && Date.now() - f.lastAt < 3600_000;
+    health.push({
+      name: 'RPC failover',
+      status: recent ? 'warn' : fallbacks.length ? 'ok' : 'warn',
+      detail:
+        `primary ${rpcHost(primary)} · ${fallbacks.length ? `fallback ${fallbacks.map(rpcHost).join(', ')}` : 'no fallback (set BASE_SEPOLIA_RPC_URL or BASE_SEPOLIA_RPC_FALLBACK_URLS)'}` +
+        (f.count ? ` · failed over ${f.count}× on this instance, last ${fmtAge(Math.floor((Date.now() - f.lastAt) / 1000))} ago` : ''),
+    });
+  }
 
   const backend = agentStoreBackend();
   health.push(
@@ -175,8 +211,41 @@ export async function collectAdminSnapshot(): Promise<AdminSnapshot> {
       detail: `${p.priced}/${p.total} priced · ${p.stale} stale (max age ${Math.round(p.maxAge / 60)} min) · oldest ${p.oldest === null ? 'n/a' : fmtAge(p.oldest)}`,
       ms: prices.ms,
     });
+    const overdue = p.newest !== null && p.newest > SYNC_OVERDUE_SEC;
+    health.push({
+      name: 'Price sync (daily cron)',
+      status: p.newest === null || overdue ? 'down' : p.lagging > 0 ? 'warn' : 'ok',
+      detail:
+        p.newest === null
+          ? 'no price has ever been pushed'
+          : `last sync ${fmtAge(p.newest)} ago${overdue ? ' · overdue: check the Vercel cron and CRON_SECRET' : ''}` +
+            (p.lagging ? ` · ${p.lagging} token(s) missed recent syncs (held back, sources disagree, or outside the PriceGuard band; see the sync logs)` : ''),
+    });
   } else if (prices.error) health.push({ name: 'Price feed freshness', status: 'down', detail: prices.error, ms: prices.ms });
   else health.push({ name: 'Price feed freshness', status: 'warn', detail: 'StockExchange not deployed' });
+
+  if (navRes.value) {
+    const n = navRes.value;
+    const age = n.enabled && n.latest !== null ? Math.floor(Date.now() / 1000) - n.latest : null;
+    health.push(
+      !n.enabled
+        ? { name: 'NAV history', status: 'warn', detail: 'off: no database configured, so price charts are empty', ms: navRes.ms }
+        : {
+            name: 'NAV history',
+            status: age === null || age > SYNC_OVERDUE_SEC ? 'warn' : 'ok',
+            detail: age === null ? 'table reachable, but no flagship snapshot in the last 7 days' : `latest flagship snapshot ${fmtAge(age)} ago`,
+            ms: navRes.ms,
+          },
+    );
+  } else {
+    const missing = String(navRes.error).includes('PGRST205');
+    health.push({
+      name: 'NAV history',
+      status: 'down',
+      detail: missing ? 'etf_nav_history table missing: apply supabase/migrations/20261126000000_etf_nav_history.sql' : (navRes.error ?? 'read failed'),
+      ms: navRes.ms,
+    });
+  }
 
   health.push(
     coinbase.value
@@ -199,8 +268,9 @@ export async function collectAdminSnapshot(): Promise<AdminSnapshot> {
     { name: 'UPSTASH_REDIS_REST_URL/TOKEN', set: has('UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL') && has('UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN'), required: Boolean(process.env.VERCEL) },
     { name: 'PROTOCOL_TREASURY_ADDRESS', set: has('PROTOCOL_TREASURY_ADDRESS'), required: false },
     { name: 'NEXT_PUBLIC_REOWN_PROJECT_ID', set: has('NEXT_PUBLIC_REOWN_PROJECT_ID'), required: true },
-    { name: 'CMC_API_KEY', set: has('CMC_API_KEY'), required: false },
+    { name: 'CMC_API_KEY', set: has('CMC_API_KEY'), required: false, note: 'also the second price source for the daily sync' },
     { name: 'BASE_SEPOLIA_RPC_URL', set: has('BASE_SEPOLIA_RPC_URL'), required: false, note: 'public RPC is rate limited' },
+    { name: 'BASE_SEPOLIA_RPC_FALLBACK_URLS', set: has('BASE_SEPOLIA_RPC_FALLBACK_URLS'), required: false, note: 'used only when the primary RPC is down' },
     { name: 'AGENT_GAS_SPONSOR', set: process.env.AGENT_GAS_SPONSOR !== 'off', required: false, note: 'on unless "off"' },
   ];
   for (const c of config) if (c.required && !c.set) health.push({ name: `Config: ${c.name}`, status: 'down', detail: 'required but not set' });

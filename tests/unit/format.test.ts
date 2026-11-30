@@ -1,7 +1,7 @@
-/** Display helpers: price-age labels and the "no investors" NAV guard. */
+/** Display helpers: price-age labels, the "no investors" NAV guard, and hiding our own test funds. */
 import { describe, expect, test } from 'bun:test';
 import { formatAge } from '@/lib/utils';
-import { MIN_INVESTED_SHARES, hasInvestors } from '@/lib/etf';
+import { MIN_INVESTED_SHARES, hasInvestors, isTestFund } from '@/lib/etf-shared';
 
 describe('formatAge', () => {
   test.each([
@@ -27,5 +27,18 @@ describe('hasInvestors', () => {
   test('any real holding counts', () => {
     expect(hasInvestors(MIN_INVESTED_SHARES)).toBe(true);
     expect(hasInvestors(510.04)).toBe(true);
+  });
+});
+
+describe('isTestFund', () => {
+  test('funds our own test runs create are hidden from public lists', () => {
+    expect(isTestFund({ name: 'E2E test 2026-11-29T10:09', description: 'Automated end-to-end test fund (paused). Not for use.' })).toBe(true);
+    expect(isTestFund({ name: 'Audit Test', description: 'F-05 test' })).toBe(true);
+    expect(isTestFund({ name: 'Anything', description: 'Automated end-to-end test fund. Not for use.' })).toBe(true);
+  });
+  test('real funds stay visible, even with "test" in the name', () => {
+    expect(isTestFund({ name: 'BEAVII Magnificent 7', description: 'Equal-weight basket of the seven largest US tech stocks.' })).toBe(false);
+    expect(isTestFund({ name: 'Backtest Winners', description: '' })).toBe(false);
+    expect(isTestFund({ name: 'My E2E test-free fund' })).toBe(false);
   });
 });

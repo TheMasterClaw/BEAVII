@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { CASH_TOKEN, explorerUrl } from '@/config/base-sepolia';
-import { b20Abi, vaultAbi } from '@/lib/abis/client';
+import { CASH_TOKEN, OPTIONS_ADDRESS, explorerUrl } from '@/config/base-sepolia';
+import { b20Abi, optionsAbi, vaultAbi } from '@/lib/abis/client';
 import { ownerMessage, type OwnerAction } from '@/lib/agent-accounts/owner-message';
 import { txErrorMessage, useInjectedWallet } from '@/hooks/use-injected-wallet';
 
@@ -31,6 +31,7 @@ type AgentStatus = {
   wallet: { address: string; eth: number; cash: number; cashSymbol: string };
   owner: { address: string; cash: number; cashAllowedToSpend: number };
   etfs: EtfRow[];
+  options?: { deployed: boolean; ownerAllowsTrading: boolean; agentLpShares: number };
 };
 
 const fmt = (n: number, d = 2) => n.toLocaleString('en-US', { maximumFractionDigits: d });
@@ -146,6 +147,13 @@ export default function AgentsPage() {
         await tx(vault(etf.address, 'setAgentAuthorization', [a.wallet.address, on]));
         return on ? `${a.account.name} may now rebalance ${etf.symbol}.` : `${a.account.name} can no longer rebalance ${etf.symbol}.`;
       }),
+    allowOptions: (a: AgentStatus, on: boolean) =>
+      run(`opt-${a.account.id}`, async () => {
+        await tx(write({ address: OPTIONS_ADDRESS, abi: optionsAbi, functionName: 'setApprovalForAll', args: [a.wallet.address, on] }));
+        return on
+          ? `${a.account.name} may now sell and exercise your options; the cash comes to you.`
+          : `${a.account.name} can no longer touch your options.`;
+      }),
     withdraw: (a: AgentStatus, asset: string, label: string) =>
       run(`wd-${a.account.id}-${asset}`, async () => {
         const r = await ownerAction(a.account.id, 'withdraw', { asset, amount: 'all' });
@@ -252,6 +260,7 @@ type Actions = {
   allowSpend: (a: AgentStatus, amount: string) => void;
   allowSell: (a: AgentStatus, etf: EtfRow, shares: string) => void;
   allowRebalance: (a: AgentStatus, etf: EtfRow, on: boolean) => void;
+  allowOptions: (a: AgentStatus, on: boolean) => void;
   withdraw: (a: AgentStatus, asset: string, label: string) => void;
   rotate: (a: AgentStatus) => void;
   revoke: (a: AgentStatus) => void;
@@ -314,6 +323,21 @@ function AgentCard({ a, busy, actions }: { a: AgentStatus; busy: string | null; 
             )}
           </div>
         </Section>
+
+        {a.options?.deployed && (
+          <Section
+            title="Let it trade my options"
+            hint={`To buy options for you it uses the cash allowance above (options come to you). This lets it sell or exercise options you hold; the cash comes to you.`}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={a.options.ownerAllowsTrading ? 'default' : 'secondary'}>{a.options.ownerAllowsTrading ? 'Allowed' : 'Not allowed'}</Badge>
+              <Button size="sm" variant="outline" onClick={() => actions.allowOptions(a, !a.options!.ownerAllowsTrading)} disabled={is(`opt-${id}`)}>
+                {a.options.ownerAllowsTrading ? <ShieldOff className="mr-1 h-4 w-4" /> : <ShieldCheck className="mr-1 h-4 w-4" />}
+                {a.options.ownerAllowsTrading ? 'Revoke' : 'Allow'}
+              </Button>
+            </div>
+          </Section>
+        )}
 
         {relevant.length > 0 && (
           <Section title="ITF permissions" hint="Sell: it may redeem up to this many of your shares (cash comes to you). Rebalance: ITFs you manage.">

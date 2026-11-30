@@ -29,11 +29,13 @@ export const BASE_SEPOLIA_WALLET_PARAMS = {
 };
 
 export interface TestStock {
-  symbol: string; // mainnet Coinbase symbol, e.g. TSLAc
+  /** 'crypto' for the CoinMarketCap top-N test tokens (scripts/create-crypto-tokens.mjs); stocks omit it. */
+  kind?: 'stock' | 'crypto';
+  symbol: string; // mainnet Coinbase symbol, e.g. TSLAc (crypto: CMC symbol, e.g. BTC)
   testSymbol: string; // tTSLAc
   name: string;
   address: string; // Base Sepolia B-20 address
-  mainnetAddress: string; // Base mainnet Coinbase token
+  mainnetAddress: string; // the real token on Base mainnet (Coinbase stock token, or the coin's Base contract)
   decimals: number;
   isin?: string;
   iconUrl?: string;
@@ -42,8 +44,11 @@ export interface TestStock {
   navPriceUpdatedAt?: string | null;
   hasNav?: boolean;
   priceUsd?: number; // price at creation time, USD per token
-  priceSource?: 'nav' | 'market';
+  priceSource?: 'nav' | 'market' | 'cmc' | 'dex';
   priceUpdatedAt?: string | null;
+  cmcId?: number; // crypto only
+  cmcRank?: number | null; // crypto only, rank when the token was created
+  imported?: boolean; // a user-imported Base launchpad token (src/lib/imported-assets/store.ts)
 }
 
 interface Deployment {
@@ -53,6 +58,8 @@ interface Deployment {
   agentWallet: string;
   b20Factory: string;
   stocks: TestStock[];
+  /** Top-N Base assets by market cap (CoinMarketCap: coins with a Base contract, plus ETH), as B-20 test tokens. */
+  cryptos?: TestStock[];
   cashToken?: { symbol: string; name: string; decimals: number; address: string };
   vault?: { address: string; name: string; symbol: string };
   exchange?: { address: string };
@@ -61,6 +68,12 @@ interface Deployment {
   priceGuard?: { address: string };
   /** Capped faucet that holds MINT_ROLE instead of the agent key (scripts/deploy-guards.mjs). */
   faucet?: { address: string };
+  /** Owns the exchange; the agent key may list user-imported tokens through it (scripts/deploy-lister.mjs). */
+  assetLister?: { address: string };
+  /** Fractional calls/puts pool (scripts/deploy-options.mjs). Prices against the StockExchange feed. */
+  options?: { address: string; treasury?: string; underlyings?: string[] };
+  /** Peer-to-peer options order book (scripts/deploy-options.mjs): users write and trade with each other. */
+  optionsBook?: { address: string; treasury?: string };
   basket?: { symbol: string; address: string; weight: number }[];
   deployedAt?: string;
 }
@@ -73,13 +86,22 @@ export const EXCHANGE_ADDRESS = DEPLOYMENT.exchange?.address ?? '';
 export const FACTORY_ADDRESS = DEPLOYMENT.factory?.address ?? '';
 export const PRICE_GUARD_ADDRESS = DEPLOYMENT.priceGuard?.address ?? '';
 export const FAUCET_ADDRESS = DEPLOYMENT.faucet?.address ?? '';
+export const ASSET_LISTER_ADDRESS = DEPLOYMENT.assetLister?.address ?? '';
+export const OPTIONS_ADDRESS = DEPLOYMENT.options?.address ?? '';
+export const HAS_OPTIONS = Boolean(OPTIONS_ADDRESS && HAS_EXCHANGE);
+export const OPTIONS_BOOK_ADDRESS = DEPLOYMENT.optionsBook?.address ?? '';
+export const HAS_OPTIONS_BOOK = Boolean(OPTIONS_BOOK_ADDRESS && HAS_EXCHANGE);
 export const STOCKS: TestStock[] = DEPLOYMENT.stocks;
+export const CRYPTOS: TestStock[] = (DEPLOYMENT.cryptos ?? []).map((c) => ({ ...c, kind: 'crypto' as const }));
+/** Everything an ITF can hold: tokenized stocks, then crypto. */
+export const ASSETS: TestStock[] = [...STOCKS, ...CRYPTOS];
 export const CASH_TOKEN = DEPLOYMENT.cashToken ?? { symbol: 'tUSDC', name: 'Test USD Coin', decimals: 6, address: '' };
 export const STOCK_VAULT = DEPLOYMENT.vault ?? { address: '', name: 'BEAVII Magnificent 7', symbol: 'bMAG7' };
 
+/** Looks up a stock or crypto test token by address, symbol or test symbol. Stocks win symbol clashes. */
 export function findStock(addressOrSymbol: string): TestStock | undefined {
   const k = addressOrSymbol.toLowerCase();
-  return STOCKS.find(
+  return ASSETS.find(
     (s) => s.address.toLowerCase() === k || s.symbol.toLowerCase() === k || s.testSymbol.toLowerCase() === k,
   );
 }

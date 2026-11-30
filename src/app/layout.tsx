@@ -2,19 +2,18 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import "./animations.css";
-import "./modern-card.css";
 import { RootLayoutContent } from '@/components/RootLayoutContent';
 import { ReownProvider } from "@/components/ReownProvider";
 
 // Metadata for the site
 export const metadata: Metadata = {
-  title: 'BAEVII - Tokenized Stock ITFs on Base',
+  title: 'BEAVII - Tokenized Stock ITFs on Base',
   description: 'Buy, launch and manage tokenized-stock ITFs on Base',
-  applicationName: 'BAEVII',
+  applicationName: 'BEAVII',
   keywords: ['ITF', 'Base', 'Crypto', 'DeFi', 'Finance', 'AI', 'Blockchain', 'Portfolio Management'],
-  authors: [{ name: 'BAEVII Team' }],
-  creator: 'BAEVII',
-  publisher: 'BAEVII',
+  authors: [{ name: 'BEAVII Team' }],
+  creator: 'BEAVII',
+  publisher: 'BEAVII',
 };
 
 export const viewport: Viewport = {

@@ -5,7 +5,7 @@
  */
 import { createHmac } from 'node:crypto';
 import { ethers } from 'ethers';
-import { getBaseSepoliaProvider, getStockAgentSigner } from '@/lib/stock-vault';
+import { PaddedGasWallet, getBaseSepoliaProvider, getStockAgentSigner } from '@/lib/stock-vault';
 import { withAgentSigner } from '@/lib/stock-agent';
 
 function seed() {
@@ -19,7 +19,7 @@ function seed() {
 export function agentWallet(agentId: string) {
   if (typeof window !== 'undefined') throw new Error('agentWallet is server-only');
   const pk = '0x' + createHmac('sha256', seed()).update(`beavii-agent-wallet:v1:${agentId}`).digest('hex');
-  return new ethers.Wallet(pk, getBaseSepoliaProvider());
+  return new PaddedGasWallet(pk, getBaseSepoliaProvider());
 }
 
 /** One in-flight transaction sequence per agent wallet, so nonces never collide within this server. */

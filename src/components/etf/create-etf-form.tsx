@@ -9,11 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { STOCKS, type TestStock } from '@/config/base-sepolia';
-import { ETF_FACTORY_ADDRESS, FACTORY_DEPLOYED, FEE_LIMITS, estimateManagerYearlyUsd } from '@/lib/etf-shared';
+import { ASSETS, type TestStock } from '@/config/base-sepolia';
+import { ETF_FACTORY_ADDRESS, FACTORY_DEPLOYED, FEE_LIMITS, STOCK_EXCHANGE_ADDRESS, estimateManagerYearlyUsd } from '@/lib/etf-shared';
 import { factoryAbi } from '@/lib/abis/client';
 import { txErrorMessage, useInjectedWallet } from '@/hooks/use-injected-wallet';
 import { useListedStocks } from '@/hooks/use-listed-stocks';
+import { looksLikeAddress, useImportedAssets } from '@/hooks/use-imported-assets';
 
 type Stock = TestStock & { priceUsd?: number | null };
 interface Pick {
@@ -21,6 +22,7 @@ interface Pick {
   weightPct: string; // user-editable percent
 }
 
+const isCrypto = (s: TestStock) => s.kind === 'crypto';
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 100 ? 2 : 0 });
 const pctToBps = (s: string) => Math.round(Number(s || 0) * 100);
 
@@ -31,6 +33,7 @@ export function CreateETFForm() {
   const [symbol, setSymbol] = useState('');
   const [description, setDescription] = useState('');
   const [query, setQuery] = useState('');
+  const [kind, setKind] = useState<'all' | 'stock' | 'crypto'>('all');
   const [picks, setPicks] = useState<Pick[]>([]);
   const [mgmtPct, setMgmtPct] = useState('1.00');
   const [entryPct, setEntryPct] = useState('0.10');
@@ -40,6 +43,7 @@ export function CreateETFForm() {
   const [protocolFeeBps, setProtocolFeeBps] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch('/api/etfs', { cache: 'no-store' })
@@ -49,17 +53,55 @@ export function CreateETFForm() {
   }, []);
 
   const listed = useListedStocks();
-  // Only stocks the exchange lists can go in an ITF (the factory reverts with UnsupportedToken otherwise).
-  const available = useMemo(() => (listed ? (STOCKS as Stock[]).filter((s) => listed.has(s.address.toLowerCase())) : (STOCKS as Stock[])), [listed]);
+  const imports = useImportedAssets();
+  // Only tokens the exchange lists can go in an ITF (the factory reverts with UnsupportedToken otherwise).
+  // Imported launchpad tokens are listed as part of their import, so they skip the (possibly older) listed set.
+  const available = useMemo(() => {
+    const all = (ASSETS as Stock[]).filter((s) => s.address);
+    const known = new Set(all.map((s) => s.address.toLowerCase()));
+    const extra = (imports.assets as Stock[]).filter((s) => !known.has(s.address.toLowerCase()));
+    return [...(listed ? all.filter((s) => listed.has(s.address.toLowerCase())) : all), ...extra];
+  }, [listed, imports.assets]);
+  const counts = useMemo(() => {
+    const crypto = available.filter(isCrypto).length;
+    return { all: available.length, stock: available.length - crypto, crypto };
+  }, [available]);
   const picked = useMemo(() => new Set(picks.map((p) => p.stock.address)), [picks]);
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = available.filter((s) => !picked.has(s.address));
+    const list = available.filter((s) => !picked.has(s.address) && (kind === 'all' || (kind === 'crypto') === isCrypto(s)));
     if (!q) return list.slice(0, 12);
+    // Exact ticker first (so "ETH" beats "ETHFI"), then prefix, then anything containing the query.
+    const score = (s: Stock) => {
+      const sym = s.symbol.toLowerCase();
+      if (sym === q || s.testSymbol.toLowerCase() === q) return 0;
+      if (sym.startsWith(q)) return 1;
+      return 2;
+    };
     return list
-      .filter((s) => s.symbol.toLowerCase().includes(q) || s.testSymbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q))
+      .filter(
+        (s) =>
+          s.symbol.toLowerCase().includes(q) ||
+          s.testSymbol.toLowerCase().includes(q) ||
+          s.name.toLowerCase().includes(q) ||
+          (looksLikeAddress(q) && (s.mainnetAddress?.toLowerCase() === q || s.address.toLowerCase() === q)),
+      )
+      .map((s, i) => ({ s, i, k: score(s) }))
+      .sort((a, b) => a.k - b.k || a.i - b.i)
+      .map((x) => x.s)
       .slice(0, 12);
-  }, [query, picked, available]);
+  }, [query, picked, available, kind]);
+
+  // Prefill from a stock page: /dashboard/create?stock=AAPLc. Read after mount (the page is statically prerendered),
+  // once the listed set is known so an unlisted stock is never added.
+  const [prefilled, setPrefilled] = useState(false);
+  useEffect(() => {
+    if (prefilled || (STOCK_EXCHANGE_ADDRESS && !listed)) return;
+    setPrefilled(true);
+    const want = new URLSearchParams(window.location.search).get('stock');
+    const s = want && available.find((x) => x.symbol.toLowerCase() === want.toLowerCase() || x.testSymbol.toLowerCase() === want.toLowerCase());
+    if (s) setPicks((p) => (p.some((x) => x.stock.address === s.address) ? p : equalize([...p, { stock: s, weightPct: '0' }])));
+  }, [prefilled, listed, available]);
 
   const totalBps = picks.reduce((a, p) => a + pctToBps(p.weightPct), 0);
   const fees = { managementFeeBps: pctToBps(mgmtPct), entryFeeBps: pctToBps(entryPct), exitFeeBps: pctToBps(exitPct) };
@@ -78,9 +120,9 @@ export function CreateETFForm() {
   const problems = [
     !name.trim() && 'Add a name',
     !symbol.trim() && 'Add a ticker symbol',
-    picks.length === 0 && 'Pick at least one stock',
+    picks.length === 0 && 'Pick at least one asset',
     picks.length > 0 && totalBps !== 10_000 && `Weights add up to ${(totalBps / 100).toFixed(2)}%, not 100%`,
-    picks.some((p) => pctToBps(p.weightPct) <= 0) && 'Every stock needs a weight above 0',
+    picks.some((p) => pctToBps(p.weightPct) <= 0) && 'Every asset needs a weight above 0',
     ...feeErrors,
     recipientError,
   ].filter(Boolean) as string[];
@@ -176,9 +218,9 @@ export function CreateETFForm() {
         <Card>
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div>
-              <CardTitle className="flex items-center gap-2.5 text-base"><span className="rounded border border-brand/30 bg-brand/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-brand">02</span>Pick stocks and weights</CardTitle>
+              <CardTitle className="flex items-center gap-2.5 text-base"><span className="rounded border border-brand/30 bg-brand/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-brand">02</span>Pick assets and weights</CardTitle>
               <CardDescription>
-                Up to {FEE_LIMITS.maxAssets} stocks from {available.length} listed. Weights must total 100%.
+                Mix tokenized stocks and crypto: up to {FEE_LIMITS.maxAssets} from {counts.all} listed. Weights must total 100%.
               </CardDescription>
             </div>
             {picks.length > 1 && (
@@ -188,19 +230,54 @@ export function CreateETFForm() {
             )}
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="flex gap-1.5" role="group" aria-label="Asset type">
+              {(['all', 'stock', 'crypto'] as const).map((k) => (
+                <Button key={k} type="button" size="sm" variant={kind === k ? 'default' : 'outline'} aria-pressed={kind === k} onClick={() => setKind(k)}>
+                  {k === 'all' ? 'All' : k === 'stock' ? 'Stocks' : 'Crypto'}
+                  <span className="ml-1.5 tabular-nums opacity-70">{counts[k]}</span>
+                </Button>
+              ))}
+            </div>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 className="pl-9"
-                placeholder="Search by ticker or company"
-                aria-label="Search stocks"
+                placeholder={kind === 'crypto' ? 'Search by ticker or coin, e.g. BTC' : kind === 'stock' ? 'Search by ticker or company' : 'Search stocks or crypto, e.g. NVDAc or ETH'}
+                aria-label="Search assets"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 disabled={picks.length >= FEE_LIMITS.maxAssets}
               />
             </div>
-            {query.trim() && results.length === 0 && (
-              <p className="text-xs text-muted-foreground">No listed stock matches &ldquo;{query.trim()}&rdquo;.</p>
+            {query.trim() && results.length === 0 && !looksLikeAddress(query) && (
+              <p className="text-xs text-muted-foreground">
+                No listed asset matches &ldquo;{query.trim()}&rdquo;. Launched a token on a Base launchpad (Clanker, Zora, Virtuals)? Paste its Base contract address.
+              </p>
+            )}
+            {looksLikeAddress(query) && results.length === 0 && picks.length < FEE_LIMITS.maxAssets && (
+              <div className="space-y-2 rounded-md border border-dashed p-3">
+                <p className="text-xs text-muted-foreground">
+                  Import this Base token so ITFs can hold it. It needs a DEX pool with at least $50,000 liquidity that is 3+ days old; we then
+                  list a testnet copy priced from that pool.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={imports.importing || !imports.enabled}
+                  onClick={async () => {
+                    setImportError(null);
+                    try {
+                      add((await imports.importToken(query.trim(), account)) as Stock);
+                    } catch (e) {
+                      setImportError((e as Error).message);
+                    }
+                  }}
+                >
+                  {imports.importing ? 'Importing… (about 30s)' : 'Import Base token'}
+                </Button>
+                {!imports.enabled && <p className="text-xs text-destructive">Token imports are not enabled on this deployment.</p>}
+                {importError && <p className="text-xs text-destructive">{importError}</p>}
+              </div>
             )}
             {results.length > 0 && picks.length < FEE_LIMITS.maxAssets && (
               <div className="flex flex-wrap gap-2">
@@ -214,6 +291,7 @@ export function CreateETFForm() {
                   >
                     {s.iconUrl && <img src={s.iconUrl} alt="" width={14} height={14} className="rounded-full" />}
                     <span className="font-medium">{s.symbol}</span>
+                    {isCrypto(s) && kind !== 'crypto' && <span className="text-[10px] uppercase tracking-wide text-muted-foreground">crypto</span>}
                     <span className="text-muted-foreground">+</span>
                   </button>
                 ))}
@@ -226,7 +304,10 @@ export function CreateETFForm() {
                   <div key={p.stock.address} className="flex items-center gap-3 px-3 py-2">
                     {p.stock.iconUrl && <img src={p.stock.iconUrl} alt="" width={24} height={24} className="rounded-full" />}
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-medium">{p.stock.testSymbol}</div>
+                      <div className="flex items-center gap-1.5 text-sm font-medium">
+                        {p.stock.testSymbol}
+                        {isCrypto(p.stock) && <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">Crypto</Badge>}
+                      </div>
                       <div className="truncate text-xs text-muted-foreground">{p.stock.name}</div>
                     </div>
                     <div className="flex items-center gap-1">

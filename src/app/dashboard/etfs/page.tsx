@@ -1,50 +1,40 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useApi } from '@/hooks/use-api';
 import Link from 'next/link';
 import { FundCover } from '@/components/FundCover';
 import { Plus, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { bpsToPct, hasInvestors, type EtfSummary } from '@/lib/etf-shared';
+import { bpsToPct, hasInvestors, isTestFund, type EtfSummary } from '@/lib/etf-shared';
 import { useInjectedWallet } from '@/hooks/use-injected-wallet';
 import { NavSparkline, useNavHistoryBatched } from '@/components/charts/sparkline';
+import { Leaderboard } from '@/components/etf/leaderboard';
+import { ManagerName } from '@/components/social/manager-name';
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n >= 1000 ? 0 : 2 });
-const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export default function EtfDirectoryPage() {
   const { account } = useInjectedWallet();
-  const [tab, setTab] = useState<'all' | 'mine'>('all');
-  const [etfs, setEtfs] = useState<EtfSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState<'all' | 'leaderboard' | 'mine'>('all');
+  const mineNoWallet = tab === 'mine' && !account;
+  const list = useApi<{ deployed: boolean; etfs: EtfSummary[] }>(
+    mineNoWallet ? null : `/api/etfs${tab === 'mine' ? `?manager=${account}` : ''}`,
+  );
+  const notDeployed = list.data && !list.data.deployed;
+  const fetched: EtfSummary[] | null = mineNoWallet ? [] : notDeployed ? null : (list.data?.etfs ?? null);
+  // Our own test runs' funds stay out of the public tabs; a manager still sees theirs under "Managed by you".
+  const etfs = fetched && tab !== 'mine' ? fetched.filter((e) => !isTestFund(e)) : fetched;
+  const error = notDeployed ? 'The ITF factory is not deployed yet.' : (list.error?.message ?? null);
+  const loading = list.isFetching;
+  const load = list.refresh;
 
-  const load = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const q = tab === 'mine' && account ? `?manager=${account}` : '';
-      const res = await fetch(`/api/etfs${q}`, { cache: 'no-store' });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error);
-      if (!body.deployed) throw new Error('The ITF factory is not deployed yet.');
-      setEtfs(body.etfs);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Deep link: /dashboard/etfs?tab=leaderboard (read once on mount; the page is statically prerendered).
   useEffect(() => {
-    if (tab === 'mine' && !account) {
-      setEtfs([]);
-      return;
-    }
-    load();
-     
-  }, [tab, account]);
+    const t = new URLSearchParams(window.location.search).get('tab');
+    if (t === 'leaderboard' || t === 'mine') setTab(t);
+  }, []);
 
   const history = useNavHistoryBatched((etfs ?? []).map((e) => e.address), 30);
   const mine = tab === 'mine';
@@ -71,15 +61,18 @@ export default function EtfDirectoryPage() {
       </div>
 
       <div role="tablist" className="inline-flex rounded-lg border bg-card p-1 font-mono text-xs">
-        {(['all', 'mine'] as const).map((t) => (
+        {(['all', 'leaderboard', 'mine'] as const).map((t) => (
           <button
             key={t}
             role="tab"
             aria-selected={tab === t}
-            onClick={() => setTab(t)}
+            onClick={() => {
+              setTab(t);
+              window.history.replaceState(null, '', t === 'all' ? '/dashboard/etfs' : `/dashboard/etfs?tab=${t}`);
+            }}
             className={`rounded-md px-3 py-1.5 transition-colors ${tab === t ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:text-foreground'}`}
           >
-            {t === 'all' ? 'All ITFs' : 'Managed by you'}
+            {t === 'all' ? 'All ITFs' : t === 'leaderboard' ? 'Leaderboard' : 'Managed by you'}
           </button>
         ))}
       </div>
@@ -90,6 +83,15 @@ export default function EtfDirectoryPage() {
           <Stat label="Assets under management" value={usd(totalAum)} />
           <Stat label="Fees earned to date" value={usd(totalEarned)} />
         </div>
+      )}
+      {mine && account && (
+        <p className="text-sm text-muted-foreground">
+          Investors see your track record on your{' '}
+          <Link href={`/dashboard/managers/${account}`} className="text-brand underline underline-offset-2">
+            public manager profile
+          </Link>
+          .
+        </p>
       )}
 
       {error && <p className="text-sm text-destructive">{error}</p>}
@@ -102,6 +104,8 @@ export default function EtfDirectoryPage() {
           body="Pick a basket of stocks, set your fees, and earn a share of the fund for managing it."
           cta
         />
+      ) : tab === 'leaderboard' && etfs ? (
+        <Leaderboard etfs={etfs} history={history} you={account} />
       ) : (
         <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
           {(etfs ?? []).map((e) => (
@@ -130,8 +134,10 @@ export default function EtfDirectoryPage() {
                   <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-muted-foreground">NAV · 30 days</span>
                   <NavSparkline points={history?.[e.address.toLowerCase()]} days={30} />
                 </div>
-                <p className="mt-3 font-mono text-[11px] text-muted-foreground">Managed by {short(e.manager)}</p>
               </Link>
+              <p className="mt-3 font-mono text-[11px] text-muted-foreground">
+                Managed by <ManagerName address={e.manager} you={account} />
+              </p>
             </li>
           ))}
         </ul>

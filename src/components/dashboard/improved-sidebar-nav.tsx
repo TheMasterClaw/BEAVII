@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { Bot, Briefcase, CandlestickChart, Cpu, LayoutDashboard, PlusCircle, Settings2, type LucideIcon } from 'lucide-react';
+import { Bot, Briefcase, CandlestickChart, Cpu, Layers, LayoutDashboard, PlusCircle, Settings2, type LucideIcon } from 'lucide-react';
 import { TransitionWrapper } from '@/components/ui/transition-wrapper';
 import { BASE_SEPOLIA } from '@/config/base-sepolia';
 import Link from 'next/link';
@@ -26,6 +26,7 @@ const defaultItems = [
   { title: 'Explore ITFs', href: '/dashboard/etfs', icon: Briefcase, description: 'Browse community stock baskets' },
   { title: 'Launch ITF', href: '/dashboard/create', icon: PlusCircle, description: 'Build a stock basket and earn its fees' },
   { title: 'Tokenized Stocks', href: '/dashboard/stocks', icon: CandlestickChart, description: 'Catalog, live prices and test funds' },
+  { title: 'Options', href: '/dashboard/options', icon: Layers, description: 'Fractional calls and puts on tokenized stocks' },
   { title: 'Your Agents', href: '/dashboard/agents', icon: Bot, description: 'Give AI agents scoped accounts and permissions' },
   { title: 'Protocol Agent', href: '/dashboard/agent', icon: Cpu, description: 'Price-sync agent status', section: 'Developer' },
   { title: 'Network & Contracts', href: '/dashboard/settings', icon: Settings2, description: 'Addresses and network details', section: 'Developer' },

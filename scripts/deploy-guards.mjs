@@ -2,6 +2,10 @@
 //
 //   node scripts/deploy-guards.mjs --plan   show what would happen, send nothing
 //   node scripts/deploy-guards.mjs          do it (re-runnable: finished steps are skipped)
+//   node scripts/deploy-guards.mjs --additive   phase 1 only: deploy, authorize the guard, grant the faucet MINT_ROLE.
+//                                               The agent key keeps its roles, so an app that hasn't been redeployed
+//                                               yet keeps working. Run again without --additive once the app is live
+//                                               with priceGuard/faucet, to remove the agent key's direct roles.
 //
 //  1. Deploy PriceGuard (±25% per day per token around an anchor) and StockFaucet (per-address cooldown, daily cap,
 //     stock drip sized from the exchange price), both with the agent key as their agent.
@@ -16,11 +20,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ethers } from 'ethers';
+import { exchangeOwner } from './lib/exchange-owner.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const envPath = path.join(root, '.env.local');
 const statePath = path.join(root, 'src/config/deployments/base-sepolia.json');
 const PLAN = process.argv.includes('--plan');
+const ADDITIVE = process.argv.includes('--additive');
 const CHUNK = 5; // the public Base Sepolia RPC allows ~25 requests/s
 const MINT_ROLE = ethers.id('MINT_ROLE');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -60,8 +66,9 @@ const exchange = new ethers.Contract(
   ['function owner() view returns (address)', 'function authorizedAgents(address) view returns (bool)', 'function setAgentAuthorization(address, bool)'],
   deployer,
 );
-if ((await exchange.owner()).toLowerCase() !== deployerWallet.address.toLowerCase()) throw new Error('deployer does not own the exchange');
-const tokens = [state.cashToken, ...(state.stocks ?? [])].filter((t) => t?.address);
+const exchangeAdmin = await exchangeOwner(exchange, deployer, deployerWallet.address); // throws unless the deployer owns it (directly or via the AssetLister)
+// Crypto test tokens (scripts/create-crypto-tokens.mjs) too: the faucet must be able to mint them, the agent key mustn't.
+const tokens = [state.cashToken, ...(state.stocks ?? []), ...(state.cryptos ?? [])].filter((t) => t?.address);
 const roleAbi = [
   'function hasRole(bytes32 role, address account) view returns (bool)',
   'function grantRole(bytes32 role, address account)',
@@ -70,9 +77,11 @@ const roleAbi = [
 
 console.log(`Deployer ${deployerWallet.address}  Agent ${agent}  ${tokens.length} tokens${PLAN ? '  (plan only)' : ''}`);
 const step = (msg) => console.log(`${PLAN ? '  → would' : '  ✓'} ${msg}`);
-async function send(label, txPromise) {
+// Takes a thunk, not a promise: `send(label, c.fn(...))` would sign and broadcast before --plan could skip it.
+async function send(label, makeTx) {
+  if (typeof makeTx !== 'function') throw new Error(`send(${label}): pass () => tx, not a pending tx`);
   if (PLAN) return step(label);
-  const r = await (await txPromise).wait();
+  const r = await (await makeTx()).wait();
   console.log(`  ✓ ${label}  ${r.hash}`);
 }
 
@@ -122,16 +131,19 @@ const guard = await deployOnce('priceGuard', 'PriceGuard', [state.exchange.addre
 const faucet = await deployOnce('faucet', 'StockFaucet', [state.exchange.address, agent, deployerWallet.address]);
 
 // 2. prices go through the guard (authorize it before removing the agent key, so syncs never have no path)
-if (guard && !(await exchange.authorizedAgents(guard))) await send('exchange: authorize PriceGuard', exchange.setAgentAuthorization(guard, true));
-else if (guard) console.log('  = exchange: PriceGuard authorized');
-if (await exchange.authorizedAgents(agent)) {
-  if (guard || PLAN) await send('exchange: de-authorize the agent key (it now prices through the guard)', exchange.setAgentAuthorization(agent, false));
+if (!guard) step('exchange: authorize PriceGuard');
+else if (!(await exchange.authorizedAgents(guard))) await send('exchange: authorize PriceGuard', () => exchangeAdmin.setAgentAuthorization(guard, true));
+else console.log('  = exchange: PriceGuard authorized');
+if (ADDITIVE) console.log('  = exchange: agent key kept as a price agent (--additive)');
+else if (await exchange.authorizedAgents(agent)) {
+  if (guard || PLAN) await send('exchange: de-authorize the agent key (it now prices through the guard)', () => exchangeAdmin.setAgentAuthorization(agent, false));
 } else console.log('  = exchange: agent key not a price agent');
 
 // 3. minting goes through the faucet (grant before revoking, so the faucet never has no path)
 if (faucet) await setRoleEverywhere('grantRole', faucet, true);
 else step('grant StockFaucet MINT_ROLE on every token');
-if (faucet || PLAN) {
+if (ADDITIVE) console.log('  = agent key keeps MINT_ROLE (--additive)');
+else if (faucet || PLAN) {
   // Probe one revoke first: if B-20 doesn't expose revokeRole the way we expect, stop before sending anything.
   const probe = tokens[0];
   if (await new ethers.Contract(probe.address, roleAbi, provider).hasRole(MINT_ROLE, agent)) {
@@ -143,5 +155,7 @@ if (faucet || PLAN) {
 console.log(
   PLAN
     ? '\nPlan only. Run without --plan to send.'
-    : '\nDone. Redeploy the app so it picks up priceGuard/faucet from the deployment file. The vault fee-expiry fix ships\nseparately with `node scripts/migrate-factory.mjs` (new ETFs only; existing vaults are immutable clones).',
+    : ADDITIVE
+      ? '\nPhase 1 done. Redeploy the app (it then prices through priceGuard and drips through faucet), then run again\nwithout --additive to remove the agent key\'s direct exchange and MINT roles.'
+      : '\nDone. Redeploy the app so it picks up priceGuard/faucet from the deployment file. The vault fee-expiry fix ships\nseparately with `node scripts/migrate-factory.mjs` (new ETFs only; existing vaults are immutable clones).',
 );

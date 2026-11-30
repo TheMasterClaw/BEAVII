@@ -85,7 +85,7 @@ export function LineChart({ series, label, formatY, formatTick = formatY, baseli
     const overflow = ls.length ? ls[ls.length - 1].y - (TOP + plotH) : 0;
     if (overflow > 0) ls.forEach((l) => (l.y -= overflow));
     return ls;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [direct, live, yMin, yMax, plotH]);
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {

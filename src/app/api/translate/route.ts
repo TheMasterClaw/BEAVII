@@ -33,10 +33,10 @@ function cacheSet(key: string, value: string) {
 /** Per-IP requests per minute, shared across server instances. */
 const rateLimited = async (ip: string) => (await limit(`translate:${ip}`, RATE_LIMIT, 60_000)) !== null;
 
-const SYSTEM_PROMPT = `You translate user-interface strings for BAEVII, a web app for tokenized-stock index funds (ITFs) on the Base blockchain.
+const SYSTEM_PROMPT = `You translate user-interface strings for BEAVII, a web app for tokenized-stock index funds (ITFs) on the Base blockchain.
 Rules:
 - Translate each input string from English into the target language. Return a JSON array of strings with exactly the same length and order.
-- Keep these untranslated: BAEVII, ITF/ITFs, Base, Base Sepolia, Coinbase, Reown, ETH, USDC, stock tickers (e.g. AAPL, TSLA), wallet addresses, URLs, code, numbers, currency amounts and percentages.
+- Keep these untranslated: BEAVII, ITF/ITFs, Base, Base Sepolia, Coinbase, Reown, ETH, USDC, stock tickers (e.g. AAPL, TSLA), wallet addresses, URLs, code, numbers, currency amounts and percentages.
 - Keep punctuation, capitalization style, and any symbols such as →, ·, %, $ in place. Keep strings short; this is UI copy, not prose.
 - If a string is already not English or should not be translated, return it unchanged.`;
 
@@ -66,7 +66,7 @@ async function translateWithGemini(texts: string[], languageName: string, apiKey
 
 // Brand and asset names the fallback provider would otherwise translate ("Base" -> "ベース"). They are swapped for
 // [#n] placeholders, which Google Translate keeps (and reorders) intact, then swapped back.
-const PROTECTED = /\b(?:BAEVII|ITFs?|Base Sepolia|Base|Coinbase|Reown|USDC|ETH|NAV|0x[0-9a-fA-F]{4,}|[A-Z]{2,5}(?:\.[A-Z])?(?=\b))\b/g;
+const PROTECTED = /\b(?:BEAVII|ITFs?|Base Sepolia|Base|Coinbase|Reown|USDC|ETH|NAV|0x[0-9a-fA-F]{4,}|[A-Z]{2,5}(?:\.[A-Z])?(?=\b))\b/g;
 
 async function translateWithGoogle(texts: string[], target: string): Promise<string[]> {
   const one = async (text: string) => {

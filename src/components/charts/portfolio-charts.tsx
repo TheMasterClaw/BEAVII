@@ -37,7 +37,7 @@ export function PortfolioCharts({ data }: { data: Portfolio }) {
       const i = ordered.indexOf(addr.toLowerCase());
       return i >= 0 ? VIZ_SLOTS[i] : VIZ_OTHER;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [lineEtfs.map((e) => e.address).join()]);
 
   const featured = new Set(lineEtfs.map((e) => e.address.toLowerCase()));

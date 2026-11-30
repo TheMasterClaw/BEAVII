@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ethers } from 'ethers';
 import { DEPLOYMENT, EXCHANGE_ADDRESS } from '@/config/base-sepolia';
-import { getBaseSepoliaProvider } from '@/lib/stock-vault';
+import { getBaseSepoliaProvider, getStockAgentSigner } from '@/lib/stock-vault';
 import { readEtfDetail } from '@/lib/etf';
 
 export const dynamic = 'force-dynamic';
@@ -13,7 +13,13 @@ const AGENT_ABI = ['function authorizedAgents(address) view returns (bool)', 'fu
  * Everything here is read from Base Sepolia; there is no simulated data.
  */
 export async function GET() {
-  const agent = DEPLOYMENT.agentWallet;
+  // The key this server actually signs with; the deployment file's agentWallet is only a fallback.
+  let agent = DEPLOYMENT.agentWallet;
+  try {
+    agent = getStockAgentSigner().address;
+  } catch {
+    // no signing key configured here: report the recorded agent
+  }
   if (!agent) return NextResponse.json({ configured: false });
   const provider = getBaseSepoliaProvider();
   const flagship = DEPLOYMENT.vault?.address;

@@ -28,6 +28,14 @@ export const FEE_LIMITS = { managementBps: 500, entryBps: 100, exitBps: 100, tim
 export const MIN_INVESTED_SHARES = 1e-6;
 export const hasInvestors = (totalShares: number) => totalShares >= MIN_INVESTED_SHARES;
 
+/**
+ * ITFs launched by our own test runs (tests/e2e "E2E test <date>", the audit's "Audit Test"). The factory is
+ * permissionless and can't delete them, so the public lists hide them. The API still returns them: the e2e suite
+ * reads its own fund back from /api/etfs, and a manager still sees theirs under "Managed by you".
+ */
+export const isTestFund = (e: { name: string; description?: string }) =>
+  /^(E2E test|Audit Test)\b/i.test(e.name.trim()) || /\bNot for use\.?$/i.test((e.description ?? '').trim());
+
 export interface EtfFees {
   managementFeeBps: number;
   entryFeeBps: number;

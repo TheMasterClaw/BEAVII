@@ -5,6 +5,8 @@ import { parseAbi, type Abi } from 'viem';
 import VaultJSON from '@/lib/abis/StockBasketVault.json';
 import FactoryJSON from '@/lib/abis/ETFFactory.json';
 import ExchangeJSON from '@/lib/abis/StockExchange.json';
+import OptionsJSON from '@/lib/abis/StockOptions.json';
+import BookJSON from '@/lib/abis/OptionsBook.json';
 import { B20_ABI } from '@/lib/abis/b20';
 
 /**
@@ -31,4 +33,6 @@ const exchange = ExchangeJSON.abi as Abi;
 export const vaultAbi = withErrorsFrom(vault, exchange);
 export const factoryAbi = withErrorsFrom(factory, vault, exchange);
 export const exchangeAbi = exchange;
+export const optionsAbi = withErrorsFrom(OptionsJSON.abi as Abi, exchange);
+export const optionsBookAbi = BookJSON.abi as Abi;
 export const b20Abi = parseAbi(B20_ABI);

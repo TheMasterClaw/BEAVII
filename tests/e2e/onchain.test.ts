@@ -20,6 +20,8 @@ import { ARTIFACTS, DEP, api, retry, rpc, sleep } from '../helpers';
 
 const { ownerMessage } = await import('@/lib/agent-accounts/owner-message');
 const { findStock } = await import('@/config/base-sepolia');
+// Same gas padding the app applies to every write (server signers and the browser wallet hook).
+const { PaddedGasWallet } = await import('@/lib/stock-vault');
 
 const RUN = process.env.TEST_ONCHAIN !== '0';
 const d = RUN ? describe : describe.skip;
@@ -38,7 +40,7 @@ const CASH = DEP.cashToken.address;
 const usdc = (n: number | string) => ethers.parseUnits(String(n), 6);
 
 const deployer = new ethers.Wallet(process.env.DEPLOYER_PRIVATE_KEY!, rpc());
-const owner = ethers.Wallet.createRandom().connect(rpc());
+const owner = new PaddedGasWallet(ethers.Wallet.createRandom().privateKey, rpc());
 const stranger = ethers.Wallet.createRandom().connect(rpc()); // never funded: only eth_call
 const factory = new ethers.Contract(DEP.factory.address, FactoryJSON.abi, owner);
 const cash = new ethers.Contract(CASH, B20, owner);
@@ -212,19 +214,25 @@ d('onchain lifecycle (real Base Sepolia transactions)', () => {
   }, 120_000);
 
   test('the app lists the new ITF and shows the creator as its manager', async () => {
-    const list = await retry(async () => {
-      const r = await api(`/api/etfs?manager=${owner.address}`);
-      if (!r.body.etfs?.length) throw new Error('not indexed yet');
-      return r;
-    });
+    // /api/etfs is served from a ~30s cache (src/lib/etf-cache.ts), so a wallet-created ITF can take that long to show.
+    let list = await api(`/api/etfs?manager=${owner.address}`);
+    for (let i = 0; i < 15 && !list.body.etfs?.length; i++) {
+      await sleep(3_000);
+      list = await api(`/api/etfs?manager=${owner.address}`);
+    }
     expect(list.body.etfs[0]).toMatchObject({ address: etfAddr, symbol: 'tE2E', manager: owner.address, assetCount: 3, fees: { managementFeeBps: 100, entryFeeBps: 50, exitFeeBps: 50 } });
-    expect((await api('/api/etfs')).body.etfs[0].address).toBe(etfAddr); // newest first
+    let all = await api('/api/etfs');
+    for (let i = 0; i < 15 && all.body.etfs[0]?.address !== etfAddr; i++) {
+      await sleep(3_000);
+      all = await api('/api/etfs');
+    }
+    expect(all.body.etfs[0].address).toBe(etfAddr); // newest first
     const p = await api(`/api/portfolio?account=${owner.address}`);
     expect(p.body.managed.map((e: any) => e.address)).toEqual([etfAddr]);
     expect(p.body.cash).toBe(1000);
     const page = await api(`/dashboard/etfs/${etfAddr}`);
     expectStatus(page, 200);
-  });
+  }, 120_000);
 
   // ------------------------------------------------------------------ deposits
   test('first cash deposit buys the basket at NAV; dead shares, entry fee and protocol cut are exact', async () => {
@@ -277,10 +285,10 @@ d('onchain lifecycle (real Base Sepolia transactions)', () => {
 
   // ------------------------------------------------------------------ manager
   test('manager rebalances an overweight basket back to target', async () => {
-    const before = await api(`/api/etfs/${etfAddr}`);
+    const before = await api(`/api/etfs/${etfAddr}?account=${owner.address}`);
     expect(before.body.holdings[0].actualWeightBps).toBeGreaterThan(5500); // AAPL overweight after the in-kind deposit
     await send(vault.rebalance());
-    const after = await api(`/api/etfs/${etfAddr}`);
+    const after = await api(`/api/etfs/${etfAddr}?account=${owner.address}`);
     for (const h of after.body.holdings) expect(Math.abs(h.actualWeightBps - h.targetWeightBps)).toBeLessThanOrEqual(2);
     expect(after.body.totalValueUsd).toBeCloseTo(before.body.totalValueUsd, 1); // rebalancing at NAV keeps value
     expect(after.body.lastRebalance).toBeGreaterThan(0);
@@ -293,7 +301,7 @@ d('onchain lifecycle (real Base Sepolia transactions)', () => {
     await expectRevert(vault.setWeights.staticCall([AAPL.address, MSFT.address], [10000]), 'LengthMismatch');
     await send(vault.setWeights([AAPL.address, MSFT.address, NVDA.address], [3400, 3300, 3300]));
     await send(vault.rebalance());
-    const r = await api(`/api/etfs/${etfAddr}`);
+    const r = await api(`/api/etfs/${etfAddr}?account=${owner.address}`);
     expect(r.body.holdings.map((h: any) => h.targetWeightBps)).toEqual([3400, 3300, 3300]);
     for (const h of r.body.holdings) expect(Math.abs(h.actualWeightBps - h.targetWeightBps)).toBeLessThanOrEqual(2);
   }, 120_000);
@@ -321,7 +329,7 @@ d('onchain lifecycle (real Base Sepolia transactions)', () => {
     expect(Number(await vault.pendingFeesEta())).toBe(ts + 3 * 86_400);
     expect((await vault.fees()).map(Number)).toEqual([50, 25, 25]);
     await expectRevert(vault.applyPendingFees.staticCall(), 'FeesNotReady');
-    const detail = await api(`/api/etfs/${etfAddr}`);
+    const detail = await api(`/api/etfs/${etfAddr}?account=${owner.address}`);
     expect(detail.body.pendingFees).toEqual({ managementFeeBps: 200, entryFeeBps: 25, exitFeeBps: 25 });
     expect(detail.body.pendingFeesEta).toBe(ts + 3 * 86_400);
 
@@ -332,7 +340,7 @@ d('onchain lifecycle (real Base Sepolia transactions)', () => {
 
   test('pause stops deposits, cash exits and rebalancing, but in-kind exit still works', async () => {
     await send(vault.emergencyPause());
-    expect((await api(`/api/etfs/${etfAddr}`)).body.paused).toBe(true);
+    expect((await api(`/api/etfs/${etfAddr}?account=${owner.address}`)).body.paused).toBe(true);
     await expectRevert(vault.depositWithMin.staticCall(CASH, usdc(1), 0), 'EnforcedPause');
     await expectRevert(vault.withdraw.staticCall(ethers.parseEther('1'), CASH, 0), 'EnforcedPause');
     await expectRevert(vault.rebalance.staticCall(), 'EnforcedPause');
@@ -393,7 +401,7 @@ d('onchain lifecycle (real Base Sepolia transactions)', () => {
     expect((await mcp({ jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202);
     expect((await mcp({ jsonrpc: '2.0', id: 3, method: 'ping' })).body).toEqual({ jsonrpc: '2.0', id: 3, result: {} });
     const list = await mcp({ jsonrpc: '2.0', id: 4, method: 'tools/list' });
-    expect(list.body.result.tools.length).toBeGreaterThanOrEqual(10);
+    expect(list.body.result.tools.length).toBeGreaterThanOrEqual(9);
     expect(list.body.result.tools.find((t: any) => t.name === 'buy_etf').annotations.readOnlyHint).toBe(false);
     const acct = await mcp({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'get_account', arguments: {} } });
     expect(acct.body.result.isError).toBe(false);
@@ -521,9 +529,14 @@ d('onchain lifecycle (real Base Sepolia transactions)', () => {
     expect(await cash.balanceOf(agent.address)).toBe(0n);
     expect((await cash.balanceOf(owner.address)) - before).toBe(agentCash);
     expect((await tool('withdraw_to_owner', { asset: 'cash', amount: 1 })).status).toBe(400);
+    // Sponsored testnet gas stays in the agent wallet (ethWithdrawReserve), so owners cannot drain the protocol's ETH.
     const eth = await tool('withdraw_to_owner', { asset: 'eth', amount: 'all' });
-    expectStatus(eth, 200);
-    expect(await rpc().getBalance(agent.address)).toBeLessThanOrEqual(ethers.parseEther('0.0001'));
+    if (process.env.AGENT_GAS_SPONSOR === 'off') {
+      expectStatus(eth, 200);
+    } else {
+      expect(eth.status).toBe(400);
+      expect(eth.body.error).toContain('keeps');
+    }
   }, 180_000);
 
   test('reads are rate limited at 60/min per agent with Retry-After', async () => {

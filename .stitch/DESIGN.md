@@ -1,4 +1,4 @@
-# BAEVII Design System: "The Beaver Ledger"
+# BEAVII Design System: "The Beaver Ledger"
 
 Source: Google Stitch project **BAEVII — The Beaver Ledger** (`projects/16129293267360208508`).
 Implemented as CSS variables in `src/app/globals.css` (`:root` = paper edition, `.dark` = night edition).

@@ -7,6 +7,7 @@ import VaultJSON from '@/lib/abis/StockBasketVault.json';
 import { B20_ABI } from '@/lib/abis/b20';
 import { BASE_SEPOLIA, CASH_TOKEN, EXCHANGE_ADDRESS, STOCK_VAULT } from '@/config/base-sepolia';
 import { DEFAULT_SLIPPAGE_BPS, minCashOut, minSharesOut } from '@/lib/etf-shared';
+import { FailoverJsonRpcProvider, fallbackRpcUrls } from '@/lib/rpc-failover';
 
 export const STOCK_VAULT_ABI = VaultJSON.abi as ethers.InterfaceAbi;
 
@@ -14,13 +15,21 @@ export { B20_ABI };
 
 export const MINT_ROLE = ethers.id('MINT_ROLE');
 
+/** Public Base Sepolia RPC: the default primary, and the last fallback when BASE_SEPOLIA_RPC_URL is a private node. */
+export const PUBLIC_BASE_SEPOLIA_RPC = 'https://sepolia.base.org';
+
 let readProvider: ethers.JsonRpcProvider | null = null;
+/** Reads and the agent signer. Fails over to BASE_SEPOLIA_RPC_FALLBACK_URLS only when the primary node is down. */
 export function getBaseSepoliaProvider() {
-  readProvider ??= new ethers.JsonRpcProvider(
-    process.env.BASE_SEPOLIA_RPC_URL || BASE_SEPOLIA.rpcUrl,
-    { chainId: BASE_SEPOLIA.chainId, name: 'base-sepolia' },
-    { staticNetwork: true },
-  );
+  if (!readProvider) {
+    const primary = process.env.BASE_SEPOLIA_RPC_URL || BASE_SEPOLIA.rpcUrl;
+    readProvider = new FailoverJsonRpcProvider(
+      primary,
+      fallbackRpcUrls(primary, PUBLIC_BASE_SEPOLIA_RPC),
+      { chainId: BASE_SEPOLIA.chainId, name: 'base-sepolia' },
+      { staticNetwork: true },
+    );
+  }
   return readProvider;
 }
 
@@ -54,7 +63,21 @@ export function getStockAgentSigner() {
   }
   const key = agentKey || deployerKey;
   if (!key) throw new Error('Set STOCK_AGENT_PRIVATE_KEY in .env.local (run scripts/setup-agent-key.mjs)');
-  return new ethers.Wallet(key, getBaseSepoliaProvider());
+  return new PaddedGasWallet(key, getBaseSepoliaProvider());
+}
+
+/**
+ * Gas limit with headroom. Vault calls make nested calls into the B-20 precompiles, which only receive 63/64 of the
+ * remaining gas, so the bare eth_estimateGas figure can run out onchain (a rebalance used 249,612 of a 253,653 limit
+ * and reverted). Unused gas is refunded, so the padding costs nothing.
+ */
+export const padGasLimit = (estimate: bigint) => (estimate * BigInt(13)) / BigInt(10) + BigInt(20_000);
+
+/** ethers Wallet whose automatic gas limits are padded (populateTransaction calls this.estimateGas). */
+export class PaddedGasWallet extends ethers.Wallet {
+  override async estimateGas(tx: ethers.TransactionRequest): Promise<bigint> {
+    return padGasLimit(await super.estimateGas(tx));
+  }
 }
 
 /** USD (8-decimal, Chainlink convention) from a float NAV. */

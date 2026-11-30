@@ -3,15 +3,22 @@ import { HAS_EXCHANGE, IS_DEPLOYED, findStock } from '@/config/base-sepolia';
 import { getStockAgentSigner, getStockVault } from '@/lib/stock-vault';
 import { isAgentAuthorized as authorized, rebalanceFlagship, syncPrices } from '@/lib/stock-agent';
 import { recordNavSnapshots } from '@/lib/nav-history/record';
+import { invalidateEtfCache } from '@/lib/etf-cache';
+import { setOptionVols, settleExpiredOptions } from '@/lib/options-agent';
 
 export const dynamic = 'force-dynamic';
 // Price sync + NAV snapshot (and a first-run history backfill) can outlast the default limit.
 export const maxDuration = 60;
 
 /**
- * GET  /api/stocks/agent            -> sync NAV prices (cron)
+ * GET  /api/stocks/agent            -> sync NAV prices (cron, daily 21:15 UTC in vercel.json)
+ *   21:15 UTC is after the US close in both EST (16:15 ET) and EDT (17:15 ET), so stocks get settled closing prices
+ *   instead of noisy opening ticks, and Friday's sync lands 15 min after option expiry (Fri 21:00 UTC), settling
+ *   expired options on Friday's close. Crypto trades 24/7 and just takes the price at that time. The exchange
+ *   allows prices up to 7 days old (maxPriceAge), so a skipped run only delays.
  * POST /api/stocks/agent { action }  -> "sync-prices" | "rebalance" | "set-weights" (weights: {TSLAc: 2500, ...})
  *                                       | "record-history" (snapshot NAV now + backfill ITFs with no history)
+ *                                       | "settle-options" | "set-vols" (vols: {TSLAc: 0.6, ...})
  * Every action needs `Authorization: Bearer <STOCK_AGENT_SECRET|CRON_SECRET>`. sync-prices used to be open, but
  * letting anyone choose when the oracle moves enables a deposit -> sync -> withdraw arbitrage (audit F-03).
  * set-weights needs the agent key to own the vault (vault.setWeights is onlyOwner).
@@ -20,7 +27,13 @@ export async function GET(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   if (!HAS_EXCHANGE) return NextResponse.json({ error: 'StockExchange not deployed' }, { status: 503 });
   try {
-    return NextResponse.json({ ok: true, ...(await syncPrices()) });
+    const prices = await syncPrices();
+    // Options settle at the first price pushed after expiry, so settle right after each sync. Best effort.
+    const options = await settleExpiredOptions().catch((e) => {
+      console.error('options: settle after price sync failed', e);
+      return { settled: 0, error: 'settle failed' };
+    });
+    return NextResponse.json({ ok: true, ...prices, options });
   } catch (e) {
     console.error('stock agent cron failed', e);
     return NextResponse.json({ error: 'price sync failed' }, { status: 500 });
@@ -30,7 +43,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   if (!HAS_EXCHANGE) return NextResponse.json({ error: 'StockExchange not deployed' }, { status: 503 });
-  const body = (await req.json().catch(() => ({}))) as { action?: string; weights?: Record<string, number> };
+  const body = (await req.json().catch(() => ({}))) as { action?: string; weights?: Record<string, number>; vols?: Record<string, number> };
   try {
     switch (body.action) {
       case 'sync-prices':
@@ -47,12 +60,17 @@ export async function POST(req: NextRequest) {
         const vault = getStockVault(getStockAgentSigner());
         const tx = await vault.setWeights(tokens.map((t) => t!.address), entries.map(([, w]) => BigInt(Math.round(w))));
         await tx.wait();
+        invalidateEtfCache();
         return NextResponse.json({ ok: true, txHash: tx.hash });
       }
       case 'record-history':
         return NextResponse.json({ ok: true, ...(await recordNavSnapshots({ budgetMs: 45_000 })) });
+      case 'settle-options':
+        return NextResponse.json({ ok: true, ...(await settleExpiredOptions()) });
+      case 'set-vols':
+        return NextResponse.json({ ok: true, ...(await setOptionVols(body.vols ?? {})) });
       default:
-        return NextResponse.json({ error: 'action must be sync-prices | rebalance | set-weights | record-history' }, { status: 400 });
+        return NextResponse.json({ error: 'action must be sync-prices | rebalance | set-weights | record-history | settle-options | set-vols' }, { status: 400 });
     }
   } catch (e) {
     console.error('stock agent failed', e);

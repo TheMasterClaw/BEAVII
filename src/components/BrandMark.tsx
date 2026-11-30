@@ -16,5 +16,5 @@ export function BrandMark({ size = 32, className }: { size?: number; className?:
 }
 
 export function Wordmark({ className }: { className?: string }) {
-  return <span className={cn('font-display text-2xl leading-none tracking-tight', className)}>BAEVII</span>;
+  return <span className={cn('font-display text-2xl leading-none tracking-tight', className)}>BEAVII</span>;
 }

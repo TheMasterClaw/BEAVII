@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { DashboardLayoutClient } from '@/components/dashboard/dashboard-layout-client';
 
 export const metadata: Metadata = {
-  title: 'BAEVII Dashboard',
+  title: 'BEAVII Dashboard',
   description: 'Buy, launch and manage tokenized-stock ITFs on Base',
 };
 

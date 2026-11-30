@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import { LegalPage } from '@/components/LegalPage';
 
-export const metadata: Metadata = { title: 'Privacy Notice - BAEVII' };
+export const metadata: Metadata = { title: 'Privacy Notice - BEAVII' };
 
 export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Notice" updated="November 25, 2026">
-      <p>BAEVII is a testnet demo. We collect as little as we can. This notice explains what is processed and why.</p>
+      <p>BEAVII is a testnet demo. We collect as little as we can. This notice explains what is processed and why.</p>
 
       <h2>What we process</h2>
       <ul>

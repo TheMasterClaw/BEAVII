@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AGENT_TOOLS, ToolError, authenticateAgent, callTool } from '@/lib/external-agents';
+import { WORKFLOWS, renderWorkflow } from '@/lib/agent-tools/workflows';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -43,12 +44,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         ok(msg.id, {
           protocolVersion: SUPPORTED.includes(wanted) ? wanted : SUPPORTED[0],
-          capabilities: { tools: { listChanged: false } },
+          capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } },
           serverInfo: { name: 'beavii', title: 'BEAVII tokenized stock vaults', version: '1.0.0' },
           instructions:
-            'You are an agent with your own wallet on BEAVII (Base Sepolia testnet stock-basket ETFs). Call get_account first: it shows ' +
-            'your funds and what your owner allows (spend their tUSDC, sell their ETF shares, rebalance their ETFs). Trades with owner ' +
-            'funds deliver results to the owner. Writes send transactions and are rate-limited.',
+            'You are an agent with your own wallet on BEAVII (Base Sepolia testnet): tokenized-stock ITFs and fractional stock options. ' +
+            'Call get_account first: it shows your funds and what your owner allows (spend their tUSDC, sell their ITF shares, ' +
+            'rebalance their ITFs, trade their options). You can launch and run your own ITFs (create_etf, set_etf_basket, configure_etf) ' +
+            'and trade calls/puts (get_options_market, quote_option, buy_option, sell_option, exercise_option). Trades with owner funds ' +
+            'deliver results to the owner. Writes send transactions and are rate-limited. prompts/list has step-by-step workflows.',
         }),
       );
     }
@@ -65,6 +68,20 @@ export async function POST(req: NextRequest) {
           })),
         }),
       );
+    case 'prompts/list':
+      return NextResponse.json(
+        ok(msg.id, {
+          prompts: WORKFLOWS.map((w) => ({ name: w.name, title: w.title, description: w.description, arguments: w.arguments })),
+        }),
+      );
+    case 'prompts/get': {
+      const r = renderWorkflow(String(msg.params?.name ?? ''), (msg.params?.arguments ?? {}) as Record<string, unknown>);
+      if (!r) return NextResponse.json(fail(msg.id, -32602, `unknown prompt: ${String(msg.params?.name ?? '')}`));
+      if (r.missing.length) return NextResponse.json(fail(msg.id, -32602, `missing arguments: ${r.missing.join(', ')}`));
+      return NextResponse.json(
+        ok(msg.id, { description: r.workflow.description, messages: [{ role: 'user', content: { type: 'text', text: r.text } }] }),
+      );
+    }
     case 'tools/call': {
       const name = String(msg.params?.name ?? '');
       const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;

@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPage } from '@/components/LegalPage';
 
-export const metadata: Metadata = { title: 'Terms of Use - BAEVII' };
+export const metadata: Metadata = { title: 'Terms of Use - BEAVII' };
 
 export default function TermsPage() {
   return (
     <LegalPage title="Terms of Use" updated="November 25, 2026">
       <p>
-        BAEVII is an experimental demo running on the Base Sepolia test network. By using it you agree to these terms. If
+        BEAVII is an experimental demo running on the Base Sepolia test network. By using it you agree to these terms. If
         you do not agree, do not use it.
       </p>
 
@@ -65,7 +65,7 @@ export default function TermsPage() {
       <p>
         The app and its smart contracts are experimental and unaudited, and are provided &quot;as is&quot; without warranties of
         any kind. Contracts, balances and data may be reset, changed or removed at any time. To the fullest extent the law
-        allows, BAEVII and its contributors are not liable for any loss arising from your use of the app.
+        allows, BEAVII and its contributors are not liable for any loss arising from your use of the app.
       </p>
 
       <h2>7. Trademarks</h2>

@@ -41,7 +41,7 @@ function RootLayoutInner({ children }: RootLayoutContentProps) {
               <Button variant="ghost" size="icon" aria-label="Open sidebar" className="md:hidden" onClick={toggleSidebar}>
                 <Menu className="h-5 w-5" />
               </Button>
-              <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="BAEVII home">
+              <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="BEAVII home">
                 <BrandMark size={34} />
                 <Wordmark className="hidden min-[380px]:inline" />
               </Link>
@@ -103,9 +103,9 @@ function RootLayoutInner({ children }: RootLayoutContentProps) {
           <div className="container mx-auto py-12">
             <div className="grid gap-10 md:grid-cols-[1fr_auto] md:items-end">
               <div>
-                <Link href="/" className="flex items-center gap-3" aria-label="BAEVII home">
+                <Link href="/" className="flex items-center gap-3" aria-label="BEAVII home">
                   <BrandMark size={56} />
-                  <span className="font-display text-6xl leading-none tracking-tight sm:text-7xl">BAEVII</span>
+                  <span className="font-display text-6xl leading-none tracking-tight sm:text-7xl">BEAVII</span>
                 </Link>
                 <p className="mt-4 max-w-md text-sm text-muted-foreground">
                   Tokenized-stock index funds on Base, published by a beaver who reads the prospectus.
@@ -124,7 +124,7 @@ function RootLayoutInner({ children }: RootLayoutContentProps) {
                 Testnet demo. Tokens have no value. Not investment advice. Not affiliated with Coinbase, Base or any listed
                 company.
               </p>
-              <p className="shrink-0">© {new Date().getFullYear()} BAEVII Labs</p>
+              <p className="shrink-0">© {new Date().getFullYear()} BEAVII Labs</p>
             </div>
           </div>
         </footer>

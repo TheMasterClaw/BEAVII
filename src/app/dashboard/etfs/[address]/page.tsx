@@ -1,6 +1,7 @@
 'use client';
 
-import { use, useCallback, useEffect, useMemo, useState } from 'react';
+import { use, useEffect, useMemo, useState } from 'react';
+import { useApi } from '@/hooks/use-api';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { formatEther, parseEther, parseUnits, zeroAddress } from 'viem';
@@ -10,14 +11,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { CASH_TOKEN, STOCKS, explorerUrl } from '@/config/base-sepolia';
+import { ASSETS, CASH_TOKEN, explorerUrl } from '@/config/base-sepolia';
 import { b20Abi, vaultAbi } from '@/lib/abis/client';
 import { FEE_LIMITS, bpsToPct, hasInvestors, minCashOut, minSharesOut, type EtfDetail } from '@/lib/etf-shared';
 import { formatAge } from '@/lib/utils';
+import { StalePriceNote } from '@/components/stale-price-note';
 import { txErrorMessage, useInjectedWallet } from '@/hooks/use-injected-wallet';
 import { NavHistoryCard } from '@/components/charts/nav-history';
 import { HoldingsAllocation } from '@/components/charts/holdings-allocation';
 import { useListedStocks } from '@/hooks/use-listed-stocks';
+import { looksLikeAddress, useImportedAssets } from '@/hooks/use-imported-assets';
+import { ActivityFeed } from '@/components/activity/activity-feed';
+import { ManagerName } from '@/components/social/manager-name';
 
 const usd = (n: number | null | undefined, max = 2) =>
   n == null ? '—' : n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: max });
@@ -30,8 +35,11 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
   const { address } = use(params);
   const justCreated = useSearchParams().get('created') === '1';
   const { account, wrongChain, connect, read, write } = useInjectedWallet();
-  const [etf, setEtf] = useState<EtfDetail | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // With ?account the route reads live (the user's own position); without it, from a ~60s server cache.
+  const detail = useApi<EtfDetail>(`/api/etfs/${address}${account ? `?account=${account}` : ''}`, { refetchInterval: 60_000 });
+  const etf = detail.data ?? null;
+  const loadError = detail.error?.message ?? null;
+  const load = detail.refresh;
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(
     justCreated ? { kind: 'ok', msg: 'Your ITF is live. Share this page so people can invest, then buy in yourself to seed it.' } : null,
@@ -39,24 +47,6 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
   const [depositAmt, setDepositAmt] = useState('100');
   const [redeemAmt, setRedeemAmt] = useState('');
   const [inKind, setInKind] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/etfs/${address}${account ? `?account=${account}` : ''}`, { cache: 'no-store' });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error);
-      setEtf(body);
-      setLoadError(null);
-    } catch (e) {
-      setLoadError((e as Error).message);
-    }
-  }, [address, account]);
-
-  useEffect(() => {
-    load();
-    const t = setInterval(load, 30_000);
-    return () => clearInterval(t);
-  }, [load]);
 
   const run = async (label: string, fn: () => Promise<string | undefined>) => {
     setBusy(label);
@@ -153,8 +143,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
           </div>
           {etf.description && <p className="mt-1 max-w-2xl text-muted-foreground">{etf.description}</p>}
           <p className="mt-1 text-xs text-muted-foreground">
-            Managed by{' '}
-            <a className="font-mono underline" href={explorerUrl(etf.manager)} target="_blank" rel="noreferrer">{short(etf.manager)}</a>
+            Managed by <ManagerName address={etf.manager} you={account} />
             {' · '}
             <a className="inline-flex items-center gap-1 underline" href={explorerUrl(etf.address)} target="_blank" rel="noreferrer">
               contract <ExternalLink className="h-3 w-3" />
@@ -276,6 +265,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
               Prices are {stalest ? formatAge(stalest) : '—'} old · last rebalance{' '}
               {etf.lastRebalance ? new Date(etf.lastRebalance * 1000).toLocaleString() : 'never'}
             </CardDescription>
+            <StalePriceNote ageSec={stalest} />
           </div>
         </CardHeader>
         <CardContent className="space-y-6 overflow-x-auto">
@@ -297,10 +287,10 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
                   <td className="py-2 pr-4">
                     <div className="flex items-center gap-2">
                       {h.iconUrl && <img src={h.iconUrl} alt="" width={24} height={24} className="rounded-full" />}
-                      <div>
-                        <div className="font-medium">{h.symbol}</div>
+                      <Link href={`/dashboard/stocks/${encodeURIComponent(h.symbol)}`} className="group">
+                        <div className="font-medium group-hover:text-brand">{h.symbol}</div>
                         <div className="text-xs text-muted-foreground">{h.name}</div>
-                      </div>
+                      </Link>
                     </div>
                   </td>
                   <td className="py-2 pr-4 text-right tabular-nums">{bpsToPct(h.targetWeightBps)}</td>
@@ -312,6 +302,16 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
               ))}
             </tbody>
           </table>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Activity</CardTitle>
+          <CardDescription>Buys, redemptions, rebalances and changes to this ITF, from the chain.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ActivityFeed etfs={[etf.address]} you={account} limit={25} refreshKey={status} empty="No activity recorded yet. Buys and changes show up here once confirmed." />
         </CardContent>
       </Card>
 
@@ -355,13 +355,18 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
   const changed = etf.holdings.some((h) => bps(weights[h.token] ?? '0') !== h.targetWeightBps);
   const drift = Math.max(0, ...etf.holdings.map((h) => Math.abs(h.actualWeightBps - h.targetWeightBps)));
   const listed = useListedStocks();
+  const imports = useImportedAssets();
+  const [importError, setImportError] = useState<string | null>(null);
   const held = new Set(etf.holdings.map((h) => h.token.toLowerCase()));
   const match = useMemo(() => {
     const q = newStock.trim().toLowerCase();
-    return q ? STOCKS.find((s) => !held.has(s.address.toLowerCase()) && (s.symbol.toLowerCase() === q || s.testSymbol.toLowerCase() === q)) : undefined;
+    if (q && looksLikeAddress(q)) {
+      return [...ASSETS, ...imports.assets].find((s) => s.address && !held.has(s.address.toLowerCase()) && (s.mainnetAddress?.toLowerCase() === q || s.address.toLowerCase() === q));
+    }
+    return q ? [...ASSETS, ...imports.assets].find((s) => s.address && !held.has(s.address.toLowerCase()) && (s.symbol.toLowerCase() === q || s.testSymbol.toLowerCase() === q)) : undefined;
      
-  }, [newStock, etf.holdings]);
-  const notListed = Boolean(match && listed && !listed.has(match.address.toLowerCase()));
+  }, [newStock, etf.holdings, imports.assets]);
+  const notListed = Boolean(match && !match.imported && listed && !listed.has(match.address.toLowerCase()));
   const candidate = notListed ? undefined : match;
 
   const next = { managementFeeBps: bps(mgmt), entryFeeBps: bps(entry), exitFeeBps: bps(exit) };
@@ -417,12 +422,12 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
                 </div>
               ))}
               <div className="flex justify-between px-3 py-2 text-sm">
-                <span className="text-muted-foreground">Total (set a stock to 0% to drop it)</span>
+                <span className="text-muted-foreground">Total (set an asset to 0% to drop it)</span>
                 <span className={`font-medium tabular-nums ${totalBps === 10_000 ? '' : 'text-destructive'}`}>{(totalBps / 100).toFixed(2)}%</span>
               </div>
             </div>
             <div className="flex gap-2">
-              <Input placeholder="Add stock by ticker, e.g. AMDc" aria-label="Add stock ticker" value={newStock} onChange={(e) => setNewStock(e.target.value)} />
+              <Input placeholder="Ticker (AMDc, tSOL) or Base token address" aria-label="Add asset by ticker or Base address" value={newStock} onChange={(e) => setNewStock(e.target.value)} />
               <Button
                 variant="outline"
                 disabled={!candidate || !!busy || etf.holdings.length >= FEE_LIMITS.maxAssets}
@@ -431,6 +436,27 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
                 Add
               </Button>
             </div>
+            {!match && looksLikeAddress(newStock) && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={imports.importing || !imports.enabled || !!busy}
+                  onClick={async () => {
+                    setImportError(null);
+                    try {
+                      await imports.importToken(newStock.trim(), etf.account?.address);
+                    } catch (e) {
+                      setImportError((e as Error).message);
+                    }
+                  }}
+                >
+                  {imports.importing ? 'Importing… (about 30s)' : 'Import this Base token'}
+                </Button>
+                <span className="text-xs text-muted-foreground">Needs a DEX pool with $50k+ liquidity, 3+ days old.</span>
+              </div>
+            )}
+            {importError && <p className="text-xs text-destructive">{importError}</p>}
             {notListed && <p className="text-xs text-destructive">{match!.testSymbol} isn&apos;t listed on the exchange yet, so an ITF can&apos;t hold it.</p>}
             <div className="flex flex-wrap gap-2">
               <Button

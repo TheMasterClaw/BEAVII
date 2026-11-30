@@ -261,7 +261,7 @@ describe('agent gateway (unauthenticated surface)', () => {
     expect(r.body.agent).toBeNull();
     expect(r.body.endpoints.mcp).toBe(`${BASE_URL}/api/agents/v1/mcp`);
     expect(r.body.tools.length).toBe(r.body.functions.length);
-    expect(r.body.tools.length).toBeGreaterThanOrEqual(10);
+    expect(r.body.tools.length).toBeGreaterThanOrEqual(9); // sync_prices was removed on purpose (oracle timing, audit N-01)
   });
   test('OpenAPI 3.1 has one POST path per tool', async () => {
     const [d, o] = await Promise.all([api('/api/agents/v1'), api('/api/agents/v1/openapi.json')]);
@@ -294,14 +294,13 @@ describe('agent gateway (unauthenticated surface)', () => {
 });
 
 describe('no route serves fabricated data', () => {
-  test('POST /api/create does not report an ITF as created when nothing was created', async () => {
-    const r = await api('/api/create', { method: 'POST', json: { name: 'Fake', riskProfile: 'low', initialAmount: '100' } });
-    // A success here would be a lie: this route only pushes to an in-memory array, nothing onchain.
-    expect(r.body?.success === true && r.status === 200).toBe(false);
-  });
-  test('GET /api/:etfId/portfolio does not invent a $10,055 portfolio when its backend is down', async () => {
-    const r = await api('/api/some-etf/portfolio');
-    expect(r.body?.data?.priceSource).not.toBe('fallback');
-    expect(r.body?.data?.totalValueUSD).not.toBe(10055);
+  // These two used to answer success with invented data (an in-memory "created" ITF, a $10,055 fallback portfolio).
+  test('the removed mock routes stay gone', async () => {
+    const create = await api('/api/create', { method: 'POST', json: { name: 'Fake', riskProfile: 'low', initialAmount: '100' } });
+    expect(create.body?.success).not.toBe(true);
+    expect(create.status).toBeGreaterThanOrEqual(400);
+    const portfolio = await api('/api/some-etf/portfolio');
+    expect(portfolio.body?.data?.totalValueUSD).toBeUndefined();
+    expect(portfolio.status).toBe(404);
   });
 });

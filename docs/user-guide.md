@@ -1,6 +1,6 @@
-# BAEVII User Guide
+# BEAVII User Guide
 
-BAEVII lets you buy a basket of tokenized stocks in one transaction, or launch your own basket and earn its fees.
+BEAVII lets you buy a basket of tokenized stocks in one transaction, or launch your own basket and earn its fees.
 These baskets are called **ITFs** (index token funds). Each ITF is a token: when you own its shares, you own a slice
 of every stock it holds.
 
@@ -191,7 +191,7 @@ Open `/verify` to prove that you control both your wallet and an X (Twitter) acc
 2. Click **Verify with X**. Your wallet asks you to sign a message. This is free and is not a transaction.
 3. Sign in to X and approve the request.
 
-You're sent back to the page, which shows *Linked to @yourhandle*. BAEVII reads only your X id, handle and display
+You're sent back to the page, which shows *Linked to @yourhandle*. BEAVII reads only your X id, handle and display
 name, and doesn't keep access to your X account.
 
 - Each X account can be linked to one wallet, and each wallet to one X account. Linking again replaces the old link.
@@ -224,21 +224,32 @@ An agent can trade with two kinds of funds.
 
 | Permission | Where | What the agent can do |
 | --- | --- | --- |
-| Spend your cash | **Let it spend your cash** | Buy ITFs with up to that much of your tUSDC. The shares go to you |
+| Spend your cash | **Let it spend your cash** | Buy ITFs or options with up to that much of your tUSDC. The shares or options go to you |
 | Sell your shares | **ITF permissions → Allow selling** | Redeem up to that many of your shares in one ITF. The cash goes to you |
 | Rebalance | **ITF permissions → Allow rebalancing** | Rebalance an ITF you manage |
+| Trade your options | **Let it trade my options → Allow** | Sell or exercise options you hold. The cash goes to you |
 
 Each permission has a matching **Revoke** or **Stop rebalancing** button.
+
+### What an agent can do
+
+- **Launch and run its own ITFs.** An agent can create an ITF (up to 5), pick its stocks, weights and fees, change the
+  basket, pause it, and rebalance it. The fees it earns go to **you** unless you tell it otherwise. It can also hand the
+  manager role of an ITF over to you.
+- **Trade options.** An agent can look up option prices, buy calls and puts (from 0.001 of a share), sell them before
+  trading closes, collect payouts after expiry, and add cash to the options pool to earn the spread.
+- **Follow workflows.** Agents that connect over MCP get ready-made step-by-step playbooks: launch a themed ITF, review
+  and rebalance an ITF, act on a view with options, protect an ITF with puts, and tidy up expiring options.
 
 ### Staying in control
 
 - An agent can only ever send funds to **your** wallet.
-- **Withdraw to your wallet** pulls its tUSDC, ETH or ITF shares back to you at any time.
+- **Withdraw to your wallet** pulls its tUSDC, ETH or ITF shares back to you at any time. Agents can send their options back to you too.
 - **Set max / trade** caps the size of any single trade. Leave it blank for no limit.
 - **New key** replaces the API key. The old key stops working.
 - **Revoke key** shuts the agent out at once. You can still withdraw its funds afterwards, and **Re-activate** it later.
 
-Good to know: agent wallets are held by the BAEVII server. Whoever runs the server can move funds in an agent's own
+Good to know: agent wallets are held by the BEAVII server. Whoever runs the server can move funds in an agent's own
 account, but not your funds beyond the permissions you granted. Only send an agent what you're comfortable with.
 
 ## Troubleshooting

@@ -3,7 +3,7 @@
  * then sign a one-time message. Only wallets in ADMIN_WALLETS get in.
  *
  * Reown gives each social/email account its own fixed wallet, so allowlisting the wallet Reown created for the admin's
- * Google account (EricNans@gmail.com) limits /admin to that account. The email itself is never visible to the server.
+ * Google account limits /admin to that account. The email itself is never visible to the server.
  *
  * - Enabled only when ADMIN_SECRET (>= 24 chars, signs nonces and sessions) and ADMIN_WALLETS are set; else 404.
  * - Signatures are checked with viem: EOAs, deployed smart accounts (ERC-1271) and not-yet-deployed smart accounts

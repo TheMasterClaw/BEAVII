@@ -20,7 +20,7 @@ export interface CmcQuote {
   lastUpdated: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 function toQuote(c: any): CmcQuote {
   const q = c.quote?.USD ?? {};
   return {
@@ -62,7 +62,7 @@ export async function getQuotes(symbols: string[], revalidate = 60): Promise<Rec
   const out: Record<string, CmcQuote> = {};
   for (const [sym, entries] of Object.entries(data ?? {})) {
     const list = (entries as unknown[]).filter(Boolean);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     const best = list.sort((a: any, b: any) => (a.cmc_rank ?? 1e9) - (b.cmc_rank ?? 1e9))[0];
     if (best) out[sym] = toQuote(best);
   }
@@ -73,6 +73,19 @@ export async function getQuotes(symbols: string[], revalidate = 60): Promise<Rec
 export async function getListings(limit = 100, revalidate = 60): Promise<CmcQuote[]> {
   const data = await cmcFetch('/v1/cryptocurrency/listings/latest', { start: '1', limit: String(limit), convert: 'USD' }, revalidate);
   return (data ?? []).map(toQuote);
+}
+
+/** Latest USD quotes keyed by CMC id (ids are unique, symbols are not). 1 credit per 100 ids. */
+export async function getQuotesById(ids: number[], revalidate = 0): Promise<Record<number, CmcQuote>> {
+  const out: Record<number, CmcQuote> = {};
+  for (let i = 0; i < ids.length; i += 100) {
+    const data = await cmcFetch('/v2/cryptocurrency/quotes/latest', { id: ids.slice(i, i + 100).join(','), convert: 'USD', skip_invalid: 'true' }, revalidate);
+    for (const c of Object.values(data ?? {})) {
+      const q = toQuote(c);
+      if (q.price > 0) out[q.id] = q;
+    }
+  }
+  return out;
 }
 
 // --- Tokenized stocks on Base --------------------------------------------------
@@ -99,7 +112,7 @@ function issuerOf(name: string, address: string): BaseTokenizedStock['issuer'] {
 /** CMC ids in the Tokenized Stock category that have a Base contract. Rebuilt daily (~35 credits). */
 const getBaseListings = unstable_cache(
   async (): Promise<BaseListing[]> => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     const coins: any[] = [];
     for (let start = 1; start < 10_000; start += 1000) {
       const page = await cmcFetch('/v1/cryptocurrency/category', { id: TOKENIZED_STOCK_CATEGORY, start: String(start), limit: '1000' }, 0);
@@ -115,7 +128,7 @@ const getBaseListings = unstable_cache(
     for (let i = 0; i < ids.length; i += 200) {
       const info = await cmcFetch('/v2/cryptocurrency/info', { id: ids.slice(i, i + 200).join(','), skip_invalid: 'true', aux: 'platform' }, 0);
       for (const [id, meta] of Object.entries(info ?? {})) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         
         const base = ((meta as any).contract_address ?? []).find((x: any) => x.platform?.coin?.slug === 'base' || x.platform?.name === 'Base');
         if (base?.contract_address && !out.has(Number(id))) out.set(Number(id), base.contract_address.toLowerCase());
       }

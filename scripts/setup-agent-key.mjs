@@ -18,6 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ethers } from 'ethers';
+import { exchangeOwner } from './lib/exchange-owner.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const envPath = path.join(root, '.env.local');
@@ -74,7 +75,7 @@ async function send(label, txPromise) {
 const agentAbi = ['function authorizedAgents(address) view returns (bool)', 'function setAgentAuthorization(address agent, bool authorized)'];
 const exchange = new ethers.Contract(exchangeAddr, agentAbi, deployer);
 if (state.priceGuard?.address) console.log('  = exchange agent: skipped, prices go through the PriceGuard (scripts/deploy-guards.mjs)');
-else if (!(await exchange.authorizedAgents(agent))) await send('exchange agent', exchange.setAgentAuthorization(agent, true));
+else if (!(await exchange.authorizedAgents(agent))) await send('exchange agent', (await exchangeOwner(exchange, deployer, deployerWallet.address)).setAgentAuthorization(agent, true));
 else console.log('  = exchange agent');
 
 if (vaultAddr) {
@@ -107,6 +108,14 @@ if (!NO_MINT && !state.faucet?.address) {
     console.log(`  ✓ MINT_ROLE ${i + 1}-${i + batch.length}`);
     await sleep(400);
   }
+}
+
+// Record the agent as the deployment's agent wallet: the app shows and monitors this address (/api/flow/agent,
+// /dashboard/settings). Re-read first so keys written by other scripts in the meantime are kept.
+const latest = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+if (latest.agentWallet !== agent) {
+  fs.writeFileSync(statePath, JSON.stringify({ ...latest, agentWallet: agent }, null, 2) + '\n');
+  console.log(`  ✓ deployment agentWallet -> ${agent}`);
 }
 
 console.log('\nDone. Next: set STOCK_AGENT_PRIVATE_KEY in the Vercel project env and delete DEPLOYER_PRIVATE_KEY there.');

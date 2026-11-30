@@ -17,6 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ethers } from 'ethers';
+import { exchangeOwner } from './lib/exchange-owner.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const envPath = path.join(root, '.env.local');
@@ -53,7 +54,12 @@ if (!process.env.DEPLOYER_PRIVATE_KEY) {
 const provider = new ethers.JsonRpcProvider(process.env.BASE_SEPOLIA_RPC_URL || 'https://sepolia.base.org');
 const wallet = new ethers.NonceManager(new ethers.Wallet(process.env.DEPLOYER_PRIVATE_KEY, provider));
 const deployer = await wallet.getAddress();
-const agentWallet = process.env.AGENT_WALLET_ADDRESS || deployer;
+// Keep the agent recorded by scripts/setup-agent-key.mjs; only a fresh deploy defaults to the deployer.
+const agentWallet =
+  process.env.AGENT_WALLET_ADDRESS ||
+  (process.env.STOCK_AGENT_PRIVATE_KEY ? new ethers.Wallet(process.env.STOCK_AGENT_PRIVATE_KEY).address : '') ||
+  (fs.existsSync(outPath) ? JSON.parse(fs.readFileSync(outPath, 'utf8')).agentWallet : '') ||
+  deployer;
 const treasury = process.env.PROTOCOL_TREASURY_ADDRESS || deployer;
 const protocolFeeBps = Number(process.env.PROTOCOL_FEE_BPS ?? 2000);
 
@@ -136,6 +142,7 @@ console.log('\n[2/6] StockExchange (shared NAV feed + mint/burn venue)');
 if (!(await isLive(state.exchange?.address))) save({ exchange: await deploy('StockExchange', exchangeArt, [cash.address, agentWallet, deployer]) });
 else console.log(`  = StockExchange ${state.exchange.address}`);
 const exchange = new ethers.Contract(state.exchange.address, exchangeArt.abi, wallet);
+const exchangeAdmin = await exchangeOwner(exchange, wallet, deployer); // direct, or via the AssetLister
 
 // ---------------------------------------------------------------- 3. implementation + factory
 console.log('\n[3/6] ETFFactory');
@@ -150,7 +157,7 @@ if (!(await isLive(factoryState.address))) {
 } else console.log(`  = ETFFactory ${factoryState.address}`);
 save({ factory: factoryState });
 const factory = new ethers.Contract(factoryState.address, factoryArt.abi, wallet);
-if ((await exchange.factory()).toLowerCase() !== factory.target.toLowerCase()) await send('exchange.setFactory', exchange.setFactory(factory.target));
+if ((await exchange.factory()).toLowerCase() !== factory.target.toLowerCase()) await send('exchange.setFactory', exchangeAdmin.setFactory(factory.target));
 
 // ---------------------------------------------------------------- 4. exchange roles
 console.log('\n[4/6] grant exchange MINT/BURN');
@@ -179,7 +186,7 @@ const unlisted = [];
 for (const s of stocks) if (!(await exchange.isListed(s.address))) unlisted.push(s.address);
 for (let i = 0; i < unlisted.length; i += LIST_BATCH) {
   const batch = unlisted.slice(i, i + LIST_BATCH);
-  await send(`setListed ${i + 1}-${i + batch.length}`, exchange.setListed(batch, true));
+  await send(`setListed ${i + 1}-${i + batch.length}`, exchangeAdmin.setListed(batch, true));
 }
 const toPrice8 = (n) => ethers.parseUnits(Number(n).toFixed(8), 8);
 const priced = stocks.filter((s) => Number(s.priceUsd ?? s.navPrice) > 0);

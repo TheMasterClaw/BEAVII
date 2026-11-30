@@ -8,7 +8,7 @@ import { baseSepolia } from '@reown/appkit/networks';
 import { REOWN_NETWORKS, REOWN_PROJECT_ID, wagmiAdapter, wagmiConfig } from '@/config/reown';
 
 const metadata = {
-  name: 'BAEVII',
+  name: 'BEAVII',
   description: 'Create and manage tokenized-stock ITFs on Base',
   url: typeof window !== 'undefined' ? window.location.origin : 'https://baevii.vercel.app',
   icons: [typeof window !== 'undefined' ? `${window.location.origin}/baevii-logo.png` : '/baevii-logo.png'],

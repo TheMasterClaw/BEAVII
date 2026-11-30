@@ -16,11 +16,35 @@ import { NextRequest } from 'next/server';
 import { ethers } from 'ethers';
 import { CASH_TOKEN, findStock } from '@/config/base-sepolia';
 import { GET as getStocksRoute } from '@/app/api/stocks/route';
-import { B20_ABI, STOCK_VAULT_ABI, getBaseSepoliaProvider, multicall, quoteMinCashOut, quoteMinShares } from '@/lib/stock-vault';
-import { FACTORY_DEPLOYED, getEtfFactory, getEtfVault, isFactoryEtf, listEtfs, readEtfDetail } from '@/lib/etf';
+import { STOCK_VAULT_ABI, getBaseSepoliaProvider, multicall, quoteMinCashOut, quoteMinShares } from '@/lib/stock-vault';
+import { FACTORY_DEPLOYED, getEtfFactory, getEtfVault, listEtfs, readEtfDetail } from '@/lib/etf';
 import { agentStore, publicRecord, type AgentRecord } from '@/lib/agent-accounts/store';
 import { agentWallet, ensureGas, ethWithdrawReserve, withAgentLock } from '@/lib/agent-accounts/wallet';
 import { limit } from '@/lib/rate-limit';
+import {
+  CASH_DEC,
+  NO_ARGS,
+  ToolError,
+  ZERO,
+  cash,
+  cashIface,
+  checkLimit,
+  etfArg,
+  findEvent,
+  fromCash,
+  positiveNumber,
+  send,
+  toCash,
+  type AgentContext,
+  type AgentTool,
+  type Args,
+  type Kind,
+} from '@/lib/agent-tools/core';
+
+import { ITF_TOOLS } from '@/lib/agent-tools/itf';
+import { OPTIONS_TOOLS, optionsStatus, sendOptionToOwner } from '@/lib/agent-tools/options';
+
+export { ToolError, type AgentContext, type AgentTool } from '@/lib/agent-tools/core';
 
 // ---------------------------------------------------------------- keys
 
@@ -32,8 +56,6 @@ export function newAgentKey(agentId: string) {
   const key = `bva_${agentId}_${randomBytes(32).toString('base64url')}`;
   return { key, hash: hashKey(key), prefix: key.slice(0, 26) };
 }
-
-export type AgentContext = { rec: AgentRecord; wallet: ethers.Wallet };
 
 /** Resolve the calling agent from `Authorization: Bearer <key>` or `X-API-Key: <key>`. Revoked keys fail. */
 export async function authenticateAgent(req: Request): Promise<AgentContext | null> {
@@ -51,7 +73,6 @@ export async function authenticateAgent(req: Request): Promise<AgentContext | nu
 
 // ---------------------------------------------------------------- rate limiting (shared across instances, see rate-limit.ts)
 
-type Kind = 'read' | 'write';
 const WINDOWS: Record<Kind, { limit: number; ms: number }> = { read: { limit: 60, ms: 60_000 }, write: { limit: 10, ms: 60_000 } };
 
 /** Seconds to wait if this agent is over its per-minute limit for this kind of tool, else null. */
@@ -62,81 +83,10 @@ function rateLimited(agentId: string, kind: Kind): Promise<number | null> {
 
 // ---------------------------------------------------------------- chain helpers
 
-export class ToolError extends Error {
-  constructor(message: string, public status = 400, public retryAfter?: number) {
-    super(message);
-  }
-}
-
-const CASH_ABI = [...B20_ABI, 'function transferFrom(address from, address to, uint256 amount) returns (bool)'];
-const cashIface = new ethers.Interface(CASH_ABI);
 const vaultIface = new ethers.Interface(STOCK_VAULT_ABI);
-const ZERO = BigInt(0);
-const CASH_DEC = CASH_TOKEN.decimals;
 
-const cash = (runner: ethers.ContractRunner = getBaseSepoliaProvider()) => {
-  if (!CASH_TOKEN.address) throw new ToolError('tUSDC is not deployed yet', 503);
-  return new ethers.Contract(CASH_TOKEN.address, CASH_ABI, runner);
-};
-const toCash = (usd: number) => ethers.parseUnits(usd.toFixed(CASH_DEC), CASH_DEC);
-const fromCash = (v: bigint) => Number(ethers.formatUnits(v, CASH_DEC));
-
-const REVERTS: Record<string, string> = {
-  StalePrice: 'a stock price is out of date: the protocol agent refreshes prices on its schedule, retry later',
-  NotAgent: 'this agent is not authorized on that ETF: the ETF manager must allow it in /dashboard/agents',
-  OwnableUnauthorizedAccount: 'only the ETF manager can do this',
-  EnforcedPause: 'this ETF is paused',
-  Slippage: 'the price moved past the minimum (minCashOut, or 1% from the quoted NAV): retry',
-  BadWeights: 'weights across the whole basket must total 10000 bps',
-  UnknownAsset: 'a stock is not in this ETF',
-  ZeroAmount: 'amount is too small',
-};
-
-/** Wait for a tx and turn reverts into readable tool errors. */
-async function send(p: Promise<ethers.ContractTransactionResponse | ethers.TransactionResponse>) {
-  try {
-    const tx = await p;
-    const r = await tx.wait();
-    if (!r || r.status !== 1) throw new ToolError(`transaction ${tx.hash} failed`, 502);
-    return r;
-  } catch (e) {
-    if (e instanceof ToolError) throw e;
-    const err = e as { revert?: { name?: string }; shortMessage?: string; message?: string };
-    const name = err.revert?.name;
-    throw new ToolError(name ? REVERTS[name] ?? name : err.shortMessage ?? err.message ?? 'transaction failed', 422);
-  }
-}
-
-function eventArg(r: ethers.TransactionReceipt, address: string, event: string, arg: string): bigint {
-  for (const log of r.logs) {
-    if (log.address.toLowerCase() !== address.toLowerCase()) continue;
-    try {
-      const ev = vaultIface.parseLog(log);
-      if (ev?.name === event) return ev.args[arg] as bigint;
-    } catch {
-      // other event
-    }
-  }
-  throw new ToolError(`${event} event not found`, 502);
-}
-
-async function etfArg(v: unknown) {
-  const a = typeof v === 'string' ? v : '';
-  if (!ethers.isAddress(a)) throw new ToolError('etf must be an ETF vault address (see list_etfs)');
-  if (!(await isFactoryEtf(a))) throw new ToolError('etf is not a BEAVII ETF', 404);
-  return ethers.getAddress(a);
-}
-
-function positiveNumber(v: unknown, field: string) {
-  const n = Number(v);
-  if (!Number.isFinite(n) || n <= 0) throw new ToolError(`${field} must be a positive number`);
-  return n;
-}
-
-function checkLimit(ctx: AgentContext, usd: number) {
-  const max = ctx.rec.limits.maxTradeUsd;
-  if (max !== null && usd > max + 1e-9) throw new ToolError(`trade of $${usd.toFixed(2)} exceeds this agent's limit of $${max} (owner can change it)`, 403);
-}
+const eventArg = (r: ethers.TransactionReceipt, address: string, event: string, arg: string) =>
+  findEvent(r, address, vaultIface, event).args[arg] as bigint;
 
 // ---------------------------------------------------------------- account status
 
@@ -163,7 +113,11 @@ export async function accountStatus(rec: AgentRecord) {
     { target: e, iface: vaultIface, fn: 'authorizedAgents', args: [agent] },
     { target: e, iface: vaultIface, fn: 'name' },
   ]);
-  const [eth, results] = await Promise.all([getBaseSepoliaProvider().getBalance(agent), multicall<unknown>([...cashCalls, ...etfCalls])]);
+  const [eth, results, options] = await Promise.all([
+    getBaseSepoliaProvider().getBalance(agent),
+    multicall<unknown>([...cashCalls, ...etfCalls]),
+    optionsStatus(owner, agent),
+  ]);
   const c = results.slice(0, cashCalls.length) as (bigint | null)[];
   const rows = etfs.map((address, i) => {
     const r = results.slice(cashCalls.length + i * PER, cashCalls.length + (i + 1) * PER);
@@ -199,12 +153,14 @@ export async function accountStatus(rec: AgentRecord) {
       cashAllowedToSpend: c[2] != null ? fromCash(c[2]) : 0,
     },
     etfs: rows,
+    options,
   };
 }
 
 /** Send funds from the agent wallet to its owner (the only destination agent funds can go to). */
 export async function sendToOwner(ctx: AgentContext, asset: string, amount: number | 'all') {
   const { wallet, rec } = ctx;
+  if (asset.startsWith('option:')) return sendOptionToOwner(ctx, asset.slice(7), amount);
   return withAgentLock(wallet.address, async () => {
     if (asset === 'eth') {
       const bal = await getBaseSepoliaProvider().getBalance(wallet.address);
@@ -240,15 +196,6 @@ export async function sendToOwner(ctx: AgentContext, asset: string, amount: numb
 
 // ---------------------------------------------------------------- tools
 
-type Args = Record<string, unknown>;
-export type AgentTool = {
-  name: string;
-  description: string;
-  kind: Kind;
-  inputSchema: Record<string, unknown>;
-  run: (args: Args, ctx: AgentContext) => Promise<unknown>;
-};
-
 type StockRow = { symbol: string; testSymbol: string; name: string; inBasket: boolean; [k: string]: unknown };
 
 async function readStocks() {
@@ -259,7 +206,6 @@ async function readStocks() {
 }
 
 const ETF = { type: 'string', description: 'ETF vault address (from list_etfs or get_account)' };
-const NO_ARGS = { type: 'object', properties: {}, additionalProperties: false };
 
 export const AGENT_TOOLS: AgentTool[] = [
   {
@@ -276,11 +222,23 @@ export const AGENT_TOOLS: AgentTool[] = [
   },
   {
     name: 'list_etfs',
-    description: 'All BEAVII ETFs (stock baskets on Base Sepolia) with AUM, NAV per share, fees and manager.',
+    description:
+      'All BEAVII ITFs (stock baskets on Base Sepolia) with AUM, NAV per share, fees and manager. manager: "me" (ITFs you manage), ' +
+      '"owner" (ITFs your owner manages) or a 0x address.',
     kind: 'read',
-    inputSchema: { type: 'object', properties: { limit: { type: 'integer', minimum: 1, maximum: 100, default: 25 } }, additionalProperties: false },
-    run: async (a) => {
-      const list = await listEtfs();
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        manager: { type: 'string', description: '"me", "owner" or a 0x address' },
+      },
+      additionalProperties: false,
+    },
+    run: async (a, ctx) => {
+      const m = a.manager;
+      const manager = m === undefined ? null : m === 'me' ? ctx.wallet.address : m === 'owner' ? ctx.rec.owner : String(m);
+      if (manager && !ethers.isAddress(manager)) throw new ToolError('manager must be "me", "owner" or a 0x address');
+      const list = await listEtfs(manager);
       const limit = Math.min(Math.max(Number(a.limit) || 25, 1), 100);
       return { total: list.length, etfs: list.slice(0, limit) };
     },
@@ -497,12 +455,13 @@ export const AGENT_TOOLS: AgentTool[] = [
   },
   {
     name: 'withdraw_to_owner',
-    description: 'Send funds from your wallet back to your owner. asset: "cash" (tUSDC), "eth", or an ETF address (shares).',
+    description:
+      'Send funds from your wallet back to your owner. asset: "cash" (tUSDC), "eth", an ITF address (shares), or "option:<seriesId>" (options).',
     kind: 'write',
     inputSchema: {
       type: 'object',
       properties: {
-        asset: { type: 'string', description: '"cash", "eth" or an ETF address' },
+        asset: { type: 'string', description: '"cash", "eth", an ITF address, or "option:<seriesId>"' },
         amount: { description: 'Number, or "all"', oneOf: [{ type: 'number', exclusiveMinimum: 0 }, { const: 'all' }] },
       },
       required: ['asset', 'amount'],
@@ -510,6 +469,8 @@ export const AGENT_TOOLS: AgentTool[] = [
     },
     run: async (a, ctx) => sendToOwner(ctx, String(a.asset), a.amount === 'all' ? 'all' : positiveNumber(a.amount, 'amount')),
   },
+  ...ITF_TOOLS,
+  ...OPTIONS_TOOLS,
 ];
 
 /** Run a tool for an authenticated agent with rate limiting and an audit log line. */

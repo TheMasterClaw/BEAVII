@@ -4,6 +4,7 @@ import { CASH_TOKEN, FAUCET_ADDRESS, findStock } from '@/config/base-sepolia';
 import FaucetJSON from '@/lib/abis/StockFaucet.json';
 import { getB20, getBaseSepoliaProvider, getStockAgentSigner, getStockExchange } from '@/lib/stock-vault';
 import { withAgentSigner } from '@/lib/stock-agent';
+import { SignerBusyError } from '@/lib/signer-lock';
 import { limit, releaseCooldown, takeCooldown } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
@@ -104,6 +105,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, cash: CASH_DRIP, stock: target?.symbol ?? null, txHashes });
   } catch (e) {
     await release();
+    if (e instanceof SignerBusyError) return NextResponse.json({ error: e.message }, { status: 503, headers: { 'Retry-After': '30' } });
     console.error('faucet failed', e);
     return NextResponse.json({ error: 'Faucet failed, try again later' }, { status: 500 });
   }

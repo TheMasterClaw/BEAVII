@@ -30,6 +30,8 @@ interface Store {
   save(rec: AgentRecord, previousKeyHash?: string): Promise<void>;
   /** Returns false if this value was already used (signature replay protection). */
   claimOnce(value: string, ttlSec: number): Promise<boolean>;
+  /** Frees a claimed value early (used by the agent signer lock). No-op if it is not held. */
+  releaseOnce(value: string): Promise<void>;
 }
 
 // ---------------------------------------------------------------- Supabase (PostgREST, service role)
@@ -87,6 +89,10 @@ class SupabaseStore implements Store {
     if (!res.ok) throw new Error(`agent store: ${res.status} ${await res.text()}`);
     return true;
   }
+  async releaseOnce(value: string) {
+    const res = await this.req(`agent_once?value=eq.${encodeURIComponent(value)}`, { method: 'DELETE', prefer: 'return=minimal' });
+    if (!res.ok) throw new Error(`agent store: ${res.status} ${await res.text()}`);
+  }
 }
 
 // ---------------------------------------------------------------- Redis (Upstash REST / Vercel KV)
@@ -142,6 +148,9 @@ class RedisStore implements Store {
   async claimOnce(value: string, ttlSec: number) {
     return (await this.cmd<string | null>('SET', `beavii:once:${value}`, '1', 'NX', 'EX', ttlSec)) === 'OK';
   }
+  async releaseOnce(value: string) {
+    await this.cmd('DEL', `beavii:once:${value}`);
+  }
 }
 
 // ---------------------------------------------------------------- JSON file (dev)
@@ -196,6 +205,11 @@ class FileStore implements Store {
       if (d.once[value]) return false;
       d.once[value] = now + ttlSec * 1000;
       return true;
+    });
+  }
+  async releaseOnce(value: string) {
+    await this.update((d) => {
+      delete d.once[value];
     });
   }
 }

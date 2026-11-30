@@ -84,16 +84,73 @@ app refuses to start signing without it, or if it equals the deployer key. Do no
 | --- | --- |
 | `GET /api/stocks?address=` | Catalog, live NAV, vault holdings, wallet balances |
 | `POST /api/stocks/faucet` `{address, stock?}` | Mint 1,000 tUSDC (+ ~$250 of one stock); 6h cooldown per address and IP, hourly cap |
-| `POST /api/stocks/agent` `{action}` | `sync-prices`, `rebalance`, `set-weights` (all need the Bearer secret) |
+| `POST /api/stocks/agent` `{action}` | `sync-prices`, `rebalance`, `set-weights`, `settle-options`, `set-vols` (all need the Bearer secret) |
 | `POST /api/flow/rebalance` | Legacy flagship rebalance (Bearer secret) |
 | `GET /api/flow/portfolio` | Vault portfolio in the legacy ITF shape |
 | `GET /api/etfs?manager=` | Every user-created ETF (or one manager's): AUM, NAV, fees, manager earnings |
 | `GET /api/etfs/:address?account=` | One ETF: holdings, target vs actual weights, pending fee changes, account position |
 | `GET /api/portfolio?account=` | An account's ITF positions, the ITFs it manages, and its tUSDC |
 | `GET /api/flow/agent` | Protocol agent status: gas, authorizations, flagship price age (all onchain) |
+| `GET /api/options/book?address=` | Order book: series, open orders, fee schedule, a wallet's longs/shorts and cash flow |
+| `GET /api/options?address=` | Options pool state, optionable stocks (spot + implied vol), open series, a wallet's positions and LP share |
 
 > Testnet only. Test tokens have no value. Mainnet Coinbase tokenized stocks are only available to eligible persons
 > outside the US, and the program rules exclude products that enable trading for US users.
+
+### Fractional options (calls and puts)
+
+[`contracts/StockOptions.sol`](contracts/StockOptions.sol) sells European, cash-settled calls and puts on the tokenized
+stocks in any size down to 0.001 of a share. UI: `/dashboard/options`.
+
+- **Counterparty:** one tUSDC pool. LPs deposit and earn every premium. The pool sells at Black-Scholes value plus a 3%
+  spread, and buys back at value minus 3% until 24h before expiry. Pricing is in
+  [`contracts/OptionMath.sol`](contracts/OptionMath.sol) and mirrored in [`src/lib/options-math.ts`](src/lib/options-math.ts).
+- **Fully backed:** every option locks its strike in cash. Puts pay `max(K-S, 0)`. Calls pay `min(max(S-K, 0), K)`, so a
+  call's payout is capped at a 100% rally above the strike. Calls are priced as that K/2K spread. The pool locks at
+  most 80% of its cash, and LPs can only withdraw cash that isn't backing open options. LP value counts open options at
+  fair value.
+- **Listing:** weekly expiries (Fridays 21:00 UTC, up to 5 weeks out) on an exchange-style strike grid within ±50% of
+  spot. A series is created by its first trade. Positions are ERC-1155 tokens.
+- **Settlement:** at the first exchange price pushed at or after expiry. The cron calls `settleExpired()` after each
+  price sync, though anyone can call it. Holders then `exercise`.
+- **Platform revenue:** every trade pays a fee to the treasury, on top of the LPs' spread. The fee is
+  `max($0.02, min(0.03% of notional, 12.5% of premium))`. Exercise pays `min(0.02% of notional, 12.5% of payout)`, and
+  nothing if the option expired worthless. The $0.02 floor means even a 0.001-share trade covers the gas the platform
+  spends syncing prices and settling it. Use `setFees` / `setTreasury` to change this (bounded onchain). The treasury
+  defaults to the ITF factory's.
+- **Profit and loss:** the contract tracks each holder's all-in cost (premium + fee) per position. Cost moves with
+  ERC-1155 transfers. Selling or exercising books realised P&L onchain (`realizedPnl`, `Realized` events). LP deposits
+  are tracked the same way (`lpCostBasis`, `lpRealizedPnl`). The page shows paid / value now / P&L per position, open
+  and realised totals, and the platform's fees earned.
+- **Vols:** set per stock by the agent (`{"action":"set-vols","vols":{"TSLAc":0.6}}`). A vol of 0 stops new trades on
+  that stock.
+
+**Writing options and trading with other users** ([`contracts/OptionsBook.sol`](contracts/OptionsBook.sol)):
+- **Covered calls:** lock one share per call. These calls are *not* capped; the holder is paid `(S-K)/S` shares per
+  call at expiry (net-share settlement), and the writer gets the rest of the share back.
+- **Cash-secured puts:** lock the strike in tUSDC, settled in cash.
+- **Writing:** writing mints a long+short pair. The long is the same kind of ERC-1155 token, and you can sell it.
+- **Order book:** limit bids (cash escrowed) and asks (options escrowed, or written on the spot), with partial fills.
+  Buying options you're short closes the pair and frees the collateral, so "buy to close" is just a buy.
+- **Fees (modelled on tastytrade):** only a taker *opening* a position pays: $0.01 per share ($1 per 100-share
+  contract), $0.02 minimum, $10 cap per fill. Closing, posting orders and exercise are free. Use `setFees` to change it.
+- **P&L:** `cashFlow[account][series]` is the net cash in or out (premiums, fees, put payouts, redemptions).
+  Position P&L = cash flow + value of what you still hold.
+
+**Analytics on the page:** Greeks, expected move (±1 SD), probability of profit, and a P&L-at-expiry curve for the
+ticket. A strategy builder (long call/put, covered call, cash-secured put, bull/bear spreads, straddle, strangle, iron
+condor) shows legs, net debit/credit, max profit/loss, breakevens, POP and net Greeks. Each leg links to where it
+trades (pool or book). A strategy that sells a call uses only uncapped book calls, so its risk stays defined.
+
+```bash
+npm run contracts:compile
+node scripts/deploy-options.mjs --plan   # then without --plan: pool (seeds 100k tUSDC, SEED_USDC=...) + order book
+bun test ./tests/unit/options-math.test.ts
+ANVIL_BIN=$(which anvil) bun test ./tests/contracts/   # full lifecycle on a local chain (needs foundry's anvil)
+```
+
+> The onchain price updates about once a weekday, so anyone who knows the live price can trade against a stale quote.
+> The 24h cutoff blocks trading with the settlement price already known. A mainnet version needs a low-latency oracle.
 
 **Legal notes.** The app shows a site-wide testnet notice and links to [`/terms`](src/app/terms/page.tsx) and
 [`/privacy`](src/app/privacy/page.tsx). The UI says "ITF", not "ETF", because ETF is a regulated term. ISINs are
@@ -200,7 +257,7 @@ on Vercel they are approximate. Each tool call is logged as `[agent-gateway] <ag
 
 ## Network: Base only
 
-BAEVII is a **Base-only** app. There is no chain switcher, bridge or cross-chain swap.
+BEAVII is a **Base-only** app. There is no chain switcher, bridge or cross-chain swap.
 
 - **Network:** Base Sepolia (chain ID `84532`, `0x14a34`)
 - **RPC:** `https://sepolia.base.org` (override with `NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL` / `BASE_SEPOLIA_RPC_URL`)

@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback } from 'react';
-import type { Abi, Address, Hex, TransactionReceipt } from 'viem';
+import { encodeFunctionData, type Abi, type Address, type Hex, type TransactionReceipt } from 'viem';
 import { useAppKit } from '@reown/appkit/react';
 import { useConnection, useSwitchChain } from 'wagmi';
 import {
+  estimateGas,
   readContract,
   sendTransaction,
   signMessage as signWalletMessage,
@@ -28,7 +29,18 @@ const chainId = BASE_SEPOLIA_CHAIN_ID;
 async function confirm(hash: Hex): Promise<TransactionReceipt> {
   const receipt = await waitForTransactionReceipt(wagmiConfig, { hash, chainId });
   if (receipt.status !== 'success') throw new Error(`Transaction ${hash} reverted`);
+  reportActivity(hash);
   return receipt;
+}
+
+/**
+ * Tell the server about a confirmed transaction so ITF activity feeds update right away. The server reads the
+ * receipt from the chain itself and ignores transactions that touched no ITF. Fire and forget.
+ */
+function reportActivity(hash: Hex) {
+  fetch('/api/activity', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tx: hash }), keepalive: true }).catch(
+    () => undefined,
+  );
 }
 
 /**
@@ -73,7 +85,17 @@ export function useInjectedWallet() {
         account: from,
         chainId,
       } as never);
-      return confirm(await writeContract(wagmiConfig, request as never));
+      // Explicit gas with headroom: vault calls nest B-20 precompile calls that only get 63/64 of the remaining gas,
+      // so a wallet's bare estimate can run out onchain. Same padding as padGasLimit() in @/lib/stock-vault.
+      const estimate = await estimateGas(wagmiConfig, {
+        account: from,
+        to: call.address as Address,
+        data: encodeFunctionData({ abi: call.abi, functionName: call.functionName, args: call.args } as never),
+        value: call.value,
+        chainId,
+      } as never);
+      const gas = (estimate * BigInt(13)) / BigInt(10) + BigInt(20_000);
+      return confirm(await writeContract(wagmiConfig, { ...(request as object), gas } as never));
     },
     [ensureBaseSepolia],
   );

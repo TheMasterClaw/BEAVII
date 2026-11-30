@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useApi } from '@/hooks/use-api';
 import Link from 'next/link';
 import { ArrowRight, ExternalLink, RefreshCw, Wallet, Droplets, PieChart } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { BASE_SEPOLIA_CHAIN_ID, explorerUrl } from '@/config/base-sepolia';
 import { formatAge } from '@/lib/utils';
+import { StalePriceNote } from '@/components/stale-price-note';
 import { useInjectedWallet } from '@/hooks/use-injected-wallet';
 import { NavHistoryCard } from '@/components/charts/nav-history';
 import { WeightDrift } from '@/components/charts/weight-drift';
@@ -61,8 +63,6 @@ const qty = (s: string | number, max = 4) => Number(s).toLocaleString('en-US', {
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export default function TokenizedStocksPage() {
-  const [data, setData] = useState<StocksResponse | null>(null);
-  const [loading, setLoading] = useState(true);
   const { account, wrongChain, connect: openLogin, ensureBaseSepolia } = useInjectedWallet();
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState<{ kind: 'ok' | 'err'; msg: string; tx?: string } | null>(null);
@@ -70,22 +70,12 @@ export default function TokenizedStocksPage() {
   const [filter, setFilter] = useState<'all' | 'held' | 'nav' | 'basket'>('all');
   const [page, setPage] = useState(0);
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/stocks${account ? `?address=${account}` : ''}`, { cache: 'no-store' });
-      setData(await res.json());
-    } catch (e) {
-      setStatus({ kind: 'err', msg: `Could not load stocks: ${(e as Error).message}` });
-    } finally {
-      setLoading(false);
-    }
-  }, [account]);
-
-  useEffect(() => {
-    load();
-    const t = setInterval(load, 30_000);
-    return () => clearInterval(t);
-  }, [load]);
+  // Polls once a minute while the tab is visible; oracle prices move ~daily, live reference prices are cached 60s.
+  const stocksQuery = useApi<StocksResponse>(`/api/stocks${account ? `?address=${account}` : ''}`, { refetchInterval: 60_000 });
+  const data = stocksQuery.data ?? null;
+  const loading = stocksQuery.isFetching;
+  const load = stocksQuery.refresh;
+  const loadError = data?.error ?? stocksQuery.error?.message ?? null;
 
   const connect = async () => {
     try {
@@ -195,7 +185,7 @@ export default function TokenizedStocksPage() {
           </CardHeader>
         </Card>
       )}
-      {data?.error && <p className="text-sm text-destructive">{data.error}</p>}
+      {loadError && <p className="text-sm text-destructive">{loadError}</p>}
 
       {data?.vault && (
         <div className="grid gap-4 md:grid-cols-4">
@@ -284,6 +274,7 @@ export default function TokenizedStocksPage() {
                 <a className="underline font-mono" href={explorerUrl(data.vault.address)} target="_blank" rel="noreferrer">{short(data.vault.address)}</a>
                 {' · '}onchain prices are {stalest ? formatAge(stalest) : '—'} old (the protocol agent syncs them on a schedule)
               </CardDescription>
+              <StalePriceNote ageSec={stalest} />
             </div>
           </CardHeader>
           <CardContent>
@@ -369,13 +360,23 @@ function StockTable({ rows, showWeights, onDrip }: { rows: StockRow[]; showWeigh
           {rows.map((s) => (
             <tr key={s.address} className="border-b last:border-0">
               <td className="py-2 pr-4">
-                <div className="flex items-center gap-2">
-                  {s.iconUrl && <img src={s.iconUrl} alt="" width={24} height={24} className="rounded-full" />}
-                  <div>
-                    <div className="font-medium">{s.testSymbol}</div>
-                    <div className="text-xs text-muted-foreground">{s.name}</div>
+                {s.address ? (
+                  <Link href={`/dashboard/stocks/${encodeURIComponent(s.symbol)}`} className="group flex items-center gap-2">
+                    {s.iconUrl && <img src={s.iconUrl} alt="" width={24} height={24} className="rounded-full" />}
+                    <div>
+                      <div className="font-medium group-hover:text-brand">{s.testSymbol}</div>
+                      <div className="text-xs text-muted-foreground">{s.name}</div>
+                    </div>
+                  </Link>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    {s.iconUrl && <img src={s.iconUrl} alt="" width={24} height={24} className="rounded-full" />}
+                    <div>
+                      <div className="font-medium">{s.testSymbol}</div>
+                      <div className="text-xs text-muted-foreground">{s.name}</div>
+                    </div>
                   </div>
-                </div>
+                )}
               </td>
               {showWeights && <td className="py-2 pr-4 text-right tabular-nums">{(s.targetWeightBps / 100).toFixed(2)}%</td>}
               <td className="py-2 pr-4 text-right tabular-nums">

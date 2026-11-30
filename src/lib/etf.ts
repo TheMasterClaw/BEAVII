@@ -7,6 +7,7 @@ import FactoryJSON from '@/lib/abis/ETFFactory.json';
 import ExchangeJSON from '@/lib/abis/StockExchange.json';
 import { DEPLOYMENT, findStock } from '@/config/base-sepolia';
 import { STOCK_VAULT_ABI, getBaseSepoliaProvider } from '@/lib/stock-vault';
+import { importedAssets, importedToTestStock } from '@/lib/imported-assets/store';
 import {
   ETF_FACTORY_ADDRESS,
   FACTORY_DEPLOYED,
@@ -110,15 +111,17 @@ export async function readEtfDetail(address: string, account?: string | null): P
   ]);
   const now = Math.floor(Date.now() / 1000);
   const total = summary.totalValueUsd;
+  // User-imported launchpad tokens aren't in the static catalog; look them up in the store.
+  const imported = new Map((await importedAssets.all().catch(() => [])).map((x) => [x.address.toLowerCase(), importedToTestStock(x)]));
   const rows: EtfHolding[] = holdings
     .filter((h: { targetWeight: bigint; balance: bigint }) => h.targetWeight > BigInt(0) || h.balance > BigInt(0))
     .map((h: { token: string; targetWeight: bigint; balance: bigint; price: bigint; priceUpdatedAt: bigint; valueUsd: bigint; decimals: bigint }) => {
-      const s = findStock(h.token);
+      const s = findStock(h.token) ?? imported.get(h.token.toLowerCase());
       const value = n18(h.valueUsd);
       return {
         token: h.token,
         symbol: s?.testSymbol ?? `${h.token.slice(0, 6)}…`,
-        name: s?.name ?? 'Unknown stock',
+        name: s?.name ?? 'Unknown asset',
         iconUrl: s?.iconUrl,
         targetWeightBps: Number(h.targetWeight),
         actualWeightBps: total > 0 ? Math.round((value / total) * 10_000) : 0,
@@ -249,4 +252,31 @@ export async function isFactoryEtf(address: string): Promise<boolean> {
     if (await new ethers.Contract(f, ETF_FACTORY_ABI, getBaseSepoliaProvider()).isVault(address)) return true;
   }
   return false;
+}
+
+export interface EtfHolder {
+  etf: EtfSummary;
+  targetWeightBps: number;
+  /** Token units held (whole tokens). */
+  balance: number;
+  active: boolean;
+}
+
+/** Every ITF that holds `token` or targets it, with its weight and balance. One multicall across all ITFs. */
+export async function holdersOf(token: string): Promise<EtfHolder[]> {
+  const etfs = await listEtfs();
+  if (!etfs.length) return [];
+  const mc = new ethers.Contract(MULTICALL3, MULTICALL3_ABI, getBaseSepoliaProvider());
+  const res: { success: boolean; returnData: string }[] = await mc.aggregate3(
+    etfs.map((e) => ({ target: e.address, allowFailure: true, callData: vaultIface.encodeFunctionData('getAsset', [token]) })),
+  );
+  const decimals = findStock(token)?.decimals ?? 18;
+  const out: EtfHolder[] = [];
+  res.forEach((r, i) => {
+    if (!r.success || r.returnData === '0x') return;
+    const [a] = vaultIface.decodeFunctionResult('getAsset', r.returnData) as unknown as [{ targetWeight: bigint; balance: bigint; active: boolean }];
+    if (a.targetWeight === BigInt(0) && a.balance === BigInt(0)) return;
+    out.push({ etf: etfs[i], targetWeightBps: Number(a.targetWeight), balance: Number(ethers.formatUnits(a.balance, decimals)), active: a.active });
+  });
+  return out.sort((x, y) => y.targetWeightBps - x.targetWeightBps);
 }

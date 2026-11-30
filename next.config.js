@@ -40,15 +40,18 @@ const nextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
   
-  // Completely disable ESLint and TypeScript checking
+  // This repo is the workspace root. Without these, Next infers it from the nearest lockfile, which can be a stray
+  // one in a parent directory (it picked ~/pnpm-lock.yaml), and traces files from the wrong place.
+  outputFileTracingRoot: __dirname,
+  turbopack: { root: __dirname },
+
+  // Lint runs separately (`bun run lint`; the build script passes --no-lint). Type errors fail the build: the app
+  // type-checks clean, so a new error is a real bug, not noise. tests/ is excluded in tsconfig (Bun types).
   eslint: {
     ignoreDuringBuilds: true,
     dirs: [],
   },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  
+
   // Handle ES modules and resolve import issues
   webpack: (config, { isServer }) => {
     // Handle ES modules

@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ethers } from 'ethers';
+import { exchangeOwner } from './lib/exchange-owner.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const statePath = path.join(root, 'src/config/deployments/base-sepolia.json');
@@ -51,7 +52,7 @@ if (!process.argv.includes('--flagship-only')) {
   );
   await factory.waitForDeployment();
   console.log(`  ✓ ETFFactory ${factory.target}`);
-  await send('exchange.setFactory', exchange.setFactory(factory.target));
+  await send('exchange.setFactory', (await exchangeOwner(exchange, wallet, deployer)).setFactory(factory.target));
   const legacy = readState().legacy ?? [];
   legacy.push({ factory: state.factory, vault: state.vault, replacedAt: new Date().toISOString() });
   patchState({

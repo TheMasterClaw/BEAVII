@@ -16,3 +16,6 @@ export function formatAge(sec: number) {
   const d = Math.floor(h / 24)
   return h % 24 ? `${d} d ${h % 24} h` : `${d} d`
 }
+
+/** Onchain prices sync once a day (cron, 21:15 UTC); older than this means a run failed or a price was held back. */
+export const STALE_PRICE_SEC = 26 * 3600
