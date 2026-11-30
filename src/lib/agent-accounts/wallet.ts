@@ -7,6 +7,7 @@ import { createHmac } from 'node:crypto';
 import { ethers } from 'ethers';
 import { PaddedGasWallet, getBaseSepoliaProvider, getStockAgentSigner } from '@/lib/stock-vault';
 import { withAgentSigner } from '@/lib/stock-agent';
+import { cdpFaucetEnabled, cdpFaucetEth, isCdpFaucetLimit } from '@/lib/cdp';
 
 function seed() {
   const s = process.env.AGENT_WALLET_SEED ?? '';
@@ -54,7 +55,8 @@ export const gasSponsored = () => process.env.AGENT_GAS_SPONSOR !== 'off';
 export const ethWithdrawReserve = () => (gasSponsored() ? MIN_GAS + TOP_UP : ethers.parseEther('0.0001'));
 
 /**
- * Make sure the agent wallet can pay gas. On testnet the protocol key tops it up (at most once per 10 min per
+ * Make sure the agent wallet can pay gas. With CDP configured, the CDP faucet tops it up; otherwise (or if CDP
+ * refuses) the protocol key does (at most once per 10 min per
  * wallet, within a daily budget, never below the sponsor floor). Call it only once the action is known to be
  * possible. Set AGENT_GAS_SPONSOR=off to require owners to send ETH themselves.
  */
@@ -69,6 +71,17 @@ export async function ensureGas(address: string) {
   const now = Date.now();
   const last = lastTopUp.get(address) ?? 0;
   if (now - last < TOPUP_COOLDOWN_MS) throw new Error(`agent wallet is out of gas and was topped up recently; ${needEth}`);
+  // Prefer the CDP faucet: it costs the protocol nothing and never touches the price-sync key. If CDP refuses
+  // (limit reached, outage), fall through to the protocol-key top-up below.
+  if (cdpFaucetEnabled()) {
+    lastTopUp.set(address, now);
+    try {
+      return await cdpFaucetEth(address, MIN_GAS - balance);
+    } catch (e) {
+      if (lastTopUp.get(address) === now) lastTopUp.delete(address);
+      console.warn(`CDP faucet top-up for ${address} failed${isCdpFaucetLimit(e) ? ' (limit reached)' : ''}; using protocol gas`, e);
+    }
+  }
   if (now - budgetDay > DAY_MS) {
     budgetDay = now;
     spentToday = BigInt(0);

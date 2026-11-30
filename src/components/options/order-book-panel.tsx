@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { parseEther, parseUnits } from 'viem';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import { CASH_TOKEN } from '@/config/base-sepolia';
 import { b20Abi, optionsBookAbi } from '@/lib/abis/client';
 import type { ContractCall } from '@/hooks/use-injected-wallet';
+import type { BookResponse } from '@/hooks/use-options-book';
+import { planRoll, type BookOrder } from '@/lib/options-combo';
 import { YEAR_SECONDS, bsCall, bsPut, formatExpiry, optionSeriesId, toStrike8, type OptionParams } from '@/lib/options-math';
 
 export interface BookSeriesRef {
@@ -19,44 +21,6 @@ export interface BookSeriesRef {
   strike: number;
   expiry: number;
   isCall: boolean;
-}
-
-interface BookSeries {
-  id: string;
-  underlying: string;
-  testSymbol: string | null;
-  decimals: number;
-  expiry: number;
-  isCall: boolean;
-  strike: number;
-  settled: boolean;
-  settlementPrice: number | null;
-  openInterest: string;
-}
-
-interface BookOrder {
-  orderId: string;
-  maker: string;
-  isBuy: boolean;
-  seriesId: string;
-  price: number;
-  remaining: string;
-}
-
-interface BookResponse {
-  deployed: boolean;
-  address: string | null;
-  hint?: string;
-  error?: string;
-  fees: { openFeePerShare: number; minFee: number; maxFee: number };
-  feesCollectedUsd?: number;
-  series: BookSeries[];
-  orders: BookOrder[];
-  user: null | {
-    cash: number;
-    stockBalances: Record<string, number>;
-    positions: { seriesId: string; long: string; short: string; cashFlowUsd: number }[];
-  };
 }
 
 interface Props {
@@ -69,8 +33,9 @@ interface Props {
   write: (call: ContractCall) => Promise<{ transactionHash: string }>;
   run: (label: string, fn: () => Promise<string | undefined>) => Promise<void>;
   busy: string | null;
-  /** Bumped by the parent after any transaction so the book reloads. */
-  refreshKey: number;
+  book: BookResponse | null;
+  /** Latest listed expiry the book accepts (for rolling). */
+  maxExpiry: number;
 }
 
 const usd = (n: number | null | undefined, max = 2) =>
@@ -86,26 +51,11 @@ const modelValue = (isCall: boolean, spot: number, strike: number, vol: number, 
   isCall ? bsCall(spot, strike, vol, t, rate) : bsPut(spot, strike, vol, t, rate);
 
 /** Peer-to-peer order book: write covered calls / cash-secured puts, post and fill limit orders, manage shorts. */
-export function OrderBookPanel({ account, selected, spots, params, now, read, write, run, busy, refreshKey }: Props) {
-  const [book, setBook] = useState<BookResponse | null>(null);
+export function OrderBookPanel({ account, selected, spots, params, now, read, write, run, busy, book, maxExpiry }: Props) {
   const [side, setSide] = useState<'buy' | 'sell'>('sell');
   const [size, setSize] = useState('0.1');
   const [price, setPrice] = useState('');
   const [writeNew, setWriteNew] = useState(true);
-
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/options/book${account ? `?address=${account}` : ''}`, { cache: 'no-store' });
-      setBook(await res.json());
-    } catch {
-      /* the parent shows connection errors */
-    }
-  }, [account]);
-  useEffect(() => {
-    load();
-    const t = setInterval(load, 30_000);
-    return () => clearInterval(t);
-  }, [load, refreshKey]);
 
   const seriesId = selected ? optionSeriesId(selected.underlying, toStrike8(selected.strike), selected.expiry, selected.isCall).toString() : null;
   const orders = useMemo(() => (book?.orders ?? []).filter((o) => o.seriesId === seriesId), [book, seriesId]);
@@ -182,24 +132,48 @@ export function OrderBookPanel({ account, selected, spots, params, now, read, wr
 
   const seriesById = useMemo(() => new Map((book?.series ?? []).map((s) => [s.id, s])), [book]);
   const myOrders = (book?.orders ?? []).filter((o) => o.maker.toLowerCase() === account.toLowerCase());
+  /** Model value per share of a book series now (intrinsic once expired or settled). */
+  const valueOf = (seriesId: string) => {
+    const s = seriesById.get(seriesId);
+    if (!s) return null;
+    const m = spots[s.underlying.toLowerCase()];
+    const price = s.settlementPrice ?? m?.spot ?? null;
+    if (price == null) return null;
+    const intrinsic = s.isCall ? Math.max(price - s.strike, 0) : Math.max(s.strike - price, 0);
+    return now >= s.expiry || !m?.vol ? intrinsic : modelValue(s.isCall, price, s.strike, m.vol, (s.expiry - now) / YEAR_SECONDS, params.riskFreeRate);
+  };
   const positions = (book?.user?.positions ?? [])
     .map((p) => {
       const s = seriesById.get(p.seriesId);
       if (!s) return null;
       const long = Number(p.long);
       const short = Number(p.short);
-      const m = spots[s.underlying.toLowerCase()];
-      const price = s.settlementPrice ?? m?.spot ?? null;
+      const spreadShort = Number(p.spreadShort ?? 0);
       const expired = now >= s.expiry;
-      let perShare: number | null = null;
-      if (price != null) {
-        const intrinsic = s.isCall ? Math.max(price - s.strike, 0) : Math.max(s.strike - price, 0);
-        perShare = expired || !m?.vol ? intrinsic : modelValue(s.isCall, price, s.strike, m.vol, (s.expiry - now) / YEAR_SECONDS, params.riskFreeRate);
-      }
-      const pnl = perShare != null ? p.cashFlowUsd + (long - short) * perShare : null;
-      return { p, s, long, short, expired, pnl };
+      const v = valueOf(p.seriesId);
+      // A spread short's hedge is locked in the book, so its value is counted here (its cost shows on the hedge's row).
+      const hedgeV = p.spreadHedgeId ? valueOf(p.spreadHedgeId) : 0;
+      const pnl = v != null && hedgeV != null ? p.cashFlowUsd + (long - short - spreadShort) * v + spreadShort * hedgeV : null;
+      return { p, s, long, short, spreadShort, expired, pnl };
     })
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+  /** Roll to the same strike one week later, closing and reopening in one transaction. */
+  const roll = (pos: (typeof positions)[number]) =>
+    run('Roll', async () => {
+      const { p, s, long, short } = pos;
+      const nextExpiry = s.expiry + 7 * 86_400;
+      if (nextExpiry > maxExpiry) throw new Error('The next weekly expiry is not listed yet.');
+      const target = { seriesId: optionSeriesId(s.underlying, toStrike8(s.strike), nextExpiry, s.isCall).toString(), isCall: s.isCall, strike: s.strike };
+      const r = planRoll({ seriesId: p.seriesId, long, short }, target, book!.orders, book!.fees, account);
+      if (!r.ok) throw new Error(`Can't roll yet: ${r.reason}. Post an order for the ${formatExpiry(nextExpiry)} ${s.strike} ${s.isCall ? 'call' : 'put'} first.`);
+      const units = (usdAmt: number) => BigInt(Math.round(usdAmt * 10 ** CASH_TOKEN.decimals));
+      await approve(CASH_TOKEN.address, units(r.cashNeeded * 1.01 + 0.01));
+      if (r.stockNeeded > 0) await approve(s.underlying, ceilDiv(parseEther(r.stockNeeded.toFixed(18)) * 10n ** BigInt(s.decimals), E18) + 1n);
+      const sz = parseEther(r.size.toFixed(18));
+      const legs = r.legs.map((l) => ({ orderId: BigInt(l.orderId), size: sz, writeFirst: l.writeFirst, hedgeId: 0n }));
+      return bookCall('fillMany', [legs, units(r.net - Math.abs(r.net) * 0.01 - 0.01)]);
+    });
 
   if (!book) return null;
 
@@ -359,11 +333,14 @@ export function OrderBookPanel({ account, selected, spots, params, now, read, wr
               <div>
                 <p className="eyebrow mb-2">Your order-book positions</p>
                 <ul className="space-y-1 text-sm tabular-nums">
-                  {positions.map(({ p, s, long, short, expired, pnl }) => (
+                  {positions.map((pos) => {
+                    const { p, s, long, short, spreadShort, expired, pnl } = pos;
+                    return (
                     <li key={p.seriesId} className="flex flex-wrap items-center justify-between gap-2 border-b py-1 last:border-0">
                       <span>
                         {s.testSymbol} {num(s.strike, 2)} {s.isCall ? 'call' : 'put'} {formatExpiry(s.expiry)} ·{' '}
-                        {long > 0 && <span className="text-success">long {num(long)}</span>} {short > 0 && <span className="text-destructive">short {num(short)}</span>}
+                        {long > 0 && <span className="text-success">long {num(long)}</span>} {short > 0 && <span className="text-destructive">short {num(short)}</span>}{' '}
+                        {spreadShort > 0 && <span className="text-destructive">spread short {num(spreadShort)}</span>}
                         {pnl != null && <span className={`ml-2 font-medium ${pnlClass(pnl)}`}>{signed(pnl)}</span>}
                       </span>
                       <span className="flex gap-1">
@@ -377,14 +354,20 @@ export function OrderBookPanel({ account, selected, spots, params, now, read, wr
                             Exercise
                           </Button>
                         )}
-                        {expired && short > 0 && (
+                        {!expired && ((long > 0 && short === 0) || (short > 0 && long === 0)) && spreadShort === 0 && (
+                          <Button size="sm" variant="ghost" className="h-7" disabled={Boolean(busy)} onClick={() => roll(pos)} title="Close and reopen one week later at the same strike, in one transaction">
+                            Roll
+                          </Button>
+                        )}
+                        {expired && (short > 0 || spreadShort > 0) && (
                           <Button size="sm" variant="outline" className="h-7" disabled={Boolean(busy)} onClick={() => run('Redeem collateral', () => bookCall('redeem', [BigInt(p.seriesId)]))}>
                             Redeem
                           </Button>
                         )}
                       </span>
                     </li>
-                  ))}
+                    );
+                  })}
                   {!positions.length && <li className="text-muted-foreground">None.</li>}
                 </ul>
                 <p className="mt-2 text-xs text-muted-foreground">

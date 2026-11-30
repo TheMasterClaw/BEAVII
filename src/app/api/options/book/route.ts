@@ -98,6 +98,10 @@ export async function GET(req: NextRequest) {
         { target: CASH_TOKEN.address, iface: b20Iface, fn: 'balanceOf', args: [address] },
         ...underlyings.map((u) => ({ target: u, iface: b20Iface, fn: 'balanceOf', args: [address] })),
       ]);
+      // Spread shorts (struct getter: decode all three fields, so call directly rather than via multicall).
+      const spreads = await Promise.all(
+        series.map((s) => book.hedges(address, BigInt(s.id)) as Promise<{ hedgeId: bigint; size: bigint; extra: bigint }>),
+      );
       user = {
         address,
         cash: cash(bals[0] ?? 0n),
@@ -109,9 +113,11 @@ export async function GET(req: NextRequest) {
             seriesId: s.id,
             long: ethers.formatEther(per[i * 3] ?? 0n),
             short: ethers.formatEther(per[i * 3 + 1] ?? 0n),
+            spreadShort: ethers.formatEther(spreads[i]?.size ?? 0n),
+            spreadHedgeId: spreads[i]?.size ? spreads[i].hedgeId.toString() : null,
             cashFlowUsd: cash(per[i * 3 + 2] ?? 0n),
           }))
-          .filter((p) => Number(p.long) > 0 || Number(p.short) > 0 || p.cashFlowUsd !== 0),
+          .filter((p) => Number(p.long) > 0 || Number(p.short) > 0 || Number(p.spreadShort) > 0 || p.cashFlowUsd !== 0),
       };
     }
 

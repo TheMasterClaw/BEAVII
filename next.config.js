@@ -45,6 +45,9 @@ const nextConfig = {
   outputFileTracingRoot: __dirname,
   turbopack: { root: __dirname },
 
+  // Server-only SDKs loaded from node_modules at runtime instead of bundled by webpack (src/lib/cdp.ts).
+  serverExternalPackages: ['@coinbase/cdp-sdk'],
+
   // Lint runs separately (`bun run lint`; the build script passes --no-lint). Type errors fail the build: the app
   // type-checks clean, so a new error is a real bug, not noise. tests/ is excluded in tsconfig (Bun types).
   eslint: {

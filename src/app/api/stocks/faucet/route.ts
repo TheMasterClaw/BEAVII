@@ -6,6 +6,7 @@ import { getB20, getBaseSepoliaProvider, getStockAgentSigner, getStockExchange }
 import { withAgentSigner } from '@/lib/stock-agent';
 import { SignerBusyError } from '@/lib/signer-lock';
 import { limit, releaseCooldown, takeCooldown } from '@/lib/rate-limit';
+import { cdpFaucetClaim, cdpFaucetEnabled } from '@/lib/cdp';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +17,21 @@ const HOURLY_CAP = 60; // claims per hour across all instances
 // Keep enough gas for the price agent: the faucet shares its key and must never starve price syncs.
 const MIN_AGENT_BALANCE = ethers.parseEther('0.003');
 
+// Below this, the claim also asks the CDP faucet for 0.0001 ETH (~50 Base Sepolia transactions) so new wallets can pay gas.
+const LOW_GAS = ethers.parseEther('0.00005');
+
+/** Best effort: a CDP ETH claim for gas. Never fails the tUSDC drip; returns the tx hash or null. */
+async function gasDrip(address: string): Promise<string | null> {
+  if (!cdpFaucetEnabled()) return null;
+  try {
+    if ((await getBaseSepoliaProvider().getBalance(address)) >= LOW_GAS) return null;
+    return await cdpFaucetClaim(address, 'eth');
+  } catch (e) {
+    console.warn('CDP gas drip failed', e);
+    return null;
+  }
+}
+
 function clientIp(req: NextRequest) {
   // On Vercel the first x-forwarded-for hop is the client, set by the edge.
   return req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
@@ -23,7 +39,8 @@ function clientIp(req: NextRequest) {
 
 /**
  * POST /api/stocks/faucet { address, stock?: "TSLAc" }
- * Mints 1,000 tUSDC (and optionally ~$250 of any of the 415 test stocks) on Base Sepolia.
+ * Mints 1,000 tUSDC (and optionally ~$250 of any of the 415 test stocks) on Base Sepolia. With CDP configured, a
+ * wallet low on ETH also gets 0.0001 ETH for gas from the CDP faucet (`gasTx`, null when skipped or refused).
  * Limits: one claim per address and per IP every 6h, HOURLY_CAP claims/hour, and a gas floor on the agent key.
  * With StockFaucet deployed, the onchain contract also enforces the per-address cooldown and a daily cap.
  */
@@ -81,7 +98,7 @@ export async function POST(req: NextRequest) {
         await tx.wait();
         return tx.hash as string;
       });
-      return NextResponse.json({ ok: true, cash: CASH_DRIP, stock: target?.symbol ?? null, txHashes: [hash] });
+      return NextResponse.json({ ok: true, cash: CASH_DRIP, stock: target?.symbol ?? null, txHashes: [hash], gasTx: await gasDrip(address) });
     }
     // Legacy path (no StockFaucet deployed): the agent key mints directly.
     // Size the drip from the onchain exchange price: that's what the tokens are worth inside every ETF. An off-chain
@@ -102,7 +119,7 @@ export async function POST(req: NextRequest) {
       await Promise.all(txs.map((t) => t.wait()));
       return txs.map((t) => t.hash as string);
     });
-    return NextResponse.json({ ok: true, cash: CASH_DRIP, stock: target?.symbol ?? null, txHashes });
+    return NextResponse.json({ ok: true, cash: CASH_DRIP, stock: target?.symbol ?? null, txHashes, gasTx: await gasDrip(address) });
   } catch (e) {
     await release();
     if (e instanceof SignerBusyError) return NextResponse.json({ error: e.message }, { status: 503, headers: { 'Retry-After': '30' } });

@@ -32,6 +32,9 @@ interface IDecimals {
 ///     automatically, so "buy to close" is just buying.
 ///   - Fees (tastytrade-style): only a taker who OPENS a position pays, per share, with a floor and a cap per fill.
 ///     Closing trades, posting orders (makers) and exercise are free.
+///   - Spreads: a short can be written against longs of another strike (same stock, expiry, type) plus only the strike
+///     gap, so verticals and iron condors lock their max loss, not full collateral. `fillMany` trades up to 8 legs
+///     atomically (spreads, condors, rolls) under one net-cash limit.
 ///   - Settlement: European, at the first StockExchange price pushed at or after expiry (Friday 21:00 UTC), or the
 ///     last price after SETTLE_GRACE. Anyone can settle; holders exercise, writers redeem.
 contract OptionsBook is ERC1155, Ownable, Pausable, ReentrancyGuard {
@@ -45,6 +48,22 @@ contract OptionsBook is ERC1155, Ownable, Pausable, ReentrancyGuard {
         uint128 strike; // USD, 8 decimals
         uint128 settlementPrice; // USD, 8 decimals
         uint256 openInterest; // 18-decimal size of written, unexpired options (= long supply incl. escrow)
+    }
+
+    /// @notice A short written against a long in another strike of the same stock, expiry and type (a spread).
+    ///         The long is locked instead of full collateral; `extra` covers the strike gap.
+    struct Hedge {
+        uint256 hedgeId;
+        uint256 size;
+        uint256 extra; // collateral units locked on top (cash for puts, stock for calls)
+    }
+
+    /// @notice One leg of an atomic multi-leg trade.
+    struct ComboLeg {
+        uint256 orderId;
+        uint256 size;
+        bool writeFirst; // selling into a bid: write the options first
+        uint256 hedgeId; // with writeFirst: write as a spread against longs of this series you hold (0 = fully collateralised)
     }
 
     struct Order {
@@ -82,8 +101,16 @@ contract OptionsBook is ERC1155, Ownable, Pausable, ReentrancyGuard {
 
     mapping(uint256 => Order) public orders;
     uint256 public nextOrderId = 1;
+    uint256 public nextComboId = 1;
+
+    mapping(address => mapping(uint256 => Hedge)) public hedges; // writer => short series => spread position
+    mapping(uint256 => mapping(uint256 => uint256)) public hedgeLocked; // short series => hedge series => longs held
+    mapping(uint256 => uint256[]) internal hedgeIdsOf; // short series => hedge series used
 
     event Listed(address indexed underlying, bool listed);
+    event Combo(uint256 indexed comboId, address indexed taker, uint256 legs, int256 netCash);
+    event SpreadWritten(address indexed writer, uint256 indexed id, uint256 indexed hedgeId, uint256 size, uint256 extra);
+    event SpreadClosed(address indexed writer, uint256 indexed id, uint256 size);
     event SeriesCreated(uint256 indexed id, address indexed underlying, uint256 strike, uint256 expiry, bool isCall);
     event Written(address indexed writer, uint256 indexed id, uint256 size, uint256 collateral);
     event PairClosed(address indexed writer, uint256 indexed id, uint256 size, uint256 collateral);
@@ -112,6 +139,7 @@ contract OptionsBook is ERC1155, Ownable, Pausable, ReentrancyGuard {
     error InsufficientShort(uint256 have, uint256 want);
     error Slippage(uint256 amount, uint256 limit);
     error SelfTrade();
+    error BadHedge(uint256 hedgeId);
 
     constructor(address cashToken_, address feed_, address treasury_, address owner_) ERC1155("") Ownable(owner_) {
         cashToken = IERC20(cashToken_);
@@ -217,46 +245,41 @@ contract OptionsBook is ERC1155, Ownable, Pausable, ReentrancyGuard {
         whenNotPaused
         returns (uint256 cash, uint256 fee)
     {
-        Order storage o = orders[orderId];
-        if (o.maker == address(0)) revert UnknownOrder(orderId);
-        if (o.maker == msg.sender) revert SelfTrade();
-        if (size == 0 || size > o.remaining) revert BadParam();
-        Series storage s = seriesInfo[o.id];
-        if (block.timestamp >= s.expiry) revert Expired(o.id);
-        o.remaining -= size;
+        bool isBuy = orders[orderId].isBuy;
+        int256 net;
+        (net, cash, fee) = _fill(ComboLeg(orderId, size, writeFirst, 0));
+        if (isBuy && uint256(net) < limit) revert Slippage(uint256(net), limit);
+        if (!isBuy && uint256(-net) > limit) revert Slippage(uint256(-net), limit);
+    }
 
-        if (o.isBuy) {
-            // taker sells: escrowed cash goes to the taker, options to the maker
-            cash = (size * o.price) / 1e18;
-            bool opening = writeFirst;
-            if (writeFirst) _writePair(msg.sender, o.maker, o.id, size);
-            else _update(msg.sender, o.maker, _one(o.id), _one(size));
-            fee = opening ? _fee(size, cash) : 0;
-            if (cash - fee < limit) revert Slippage(cash - fee, limit);
-            cashToken.safeTransfer(msg.sender, cash - fee);
-            _payFee(fee);
-            cashFlow[msg.sender][o.id] += int256(cash - fee);
-            cashFlow[o.maker][o.id] -= int256(cash);
-            _autoClose(o.maker, o.id);
-            emit OrderFilled(orderId, msg.sender, size, cash, fee, opening);
-        } else {
-            // taker buys: pays the maker, receives the escrowed options
-            cash = _ceilDiv(size * o.price, 1e18);
-            bool opening = shortSize[msg.sender][o.id] == 0;
-            fee = opening ? _fee(size, cash) : 0;
-            if (cash + fee > limit) revert Slippage(cash + fee, limit);
-            cashToken.safeTransferFrom(msg.sender, o.maker, cash);
-            if (fee > 0) {
-                cashToken.safeTransferFrom(msg.sender, treasury, fee);
-                feesCollected += fee;
-            }
-            cashFlow[msg.sender][o.id] -= int256(cash + fee);
-            cashFlow[o.maker][o.id] += int256(cash);
-            _update(address(this), msg.sender, _one(o.id), _one(size));
-            _autoClose(msg.sender, o.id);
-            emit OrderFilled(orderId, msg.sender, size, cash, fee, opening);
+    /// @notice Fill several orders atomically: a spread, straddle, iron condor or roll in one transaction.
+    ///         `minNet` is the least net cash you accept (negative = the most net debit you will pay, fees included).
+    ///         Legs run in order, so buy a hedge leg before the short leg that is written against it.
+    function fillMany(ComboLeg[] calldata legs, int256 minNet) external nonReentrant whenNotPaused returns (int256 net) {
+        if (legs.length == 0 || legs.length > 8) revert BadParam();
+        for (uint256 i; i < legs.length; ++i) {
+            (int256 n,,) = _fill(legs[i]);
+            net += n;
         }
-        if (o.remaining == 0) delete orders[orderId];
+        if (net < minNet) revert Slippage(uint256(net < 0 ? -net : net), uint256(minNet < 0 ? -minNet : minNet));
+        emit Combo(nextComboId++, msg.sender, legs.length, net);
+    }
+
+    /// @notice Write `size` options of one strike as a spread against `size` longs you hold in `hedgeId` (same stock,
+    ///         expiry and type). Locks the longs plus only the strike gap, so a vertical spread locks its max loss.
+    function writeSpread(address underlying, uint256 strike, uint256 expiry, bool isCall, uint256 size, uint256 hedgeId)
+        external
+        nonReentrant
+        whenNotPaused
+        returns (uint256 id)
+    {
+        id = _seriesFor(underlying, strike, expiry, isCall);
+        _writeHedged(msg.sender, msg.sender, id, hedgeId, size);
+    }
+
+    /// @notice Close `size` of a spread short with longs you hold in the short series: frees the hedge and extra.
+    function closeSpread(uint256 id, uint256 size) external nonReentrant {
+        _closeHedged(msg.sender, id, size);
     }
 
     /// @notice Cancel the rest of your order and get its escrow back (an unfilled written ask closes its pair).
@@ -274,6 +297,104 @@ contract OptionsBook is ERC1155, Ownable, Pausable, ReentrancyGuard {
         emit OrderCancelled(orderId, o.remaining);
     }
 
+    /// @dev One fill. Returns the taker's net cash (+ received, - paid incl. fee), the gross premium and the fee.
+    function _fill(ComboLeg memory leg) internal returns (int256 net, uint256 cash, uint256 fee) {
+        Order storage o = orders[leg.orderId];
+        if (o.maker == address(0)) revert UnknownOrder(leg.orderId);
+        if (o.maker == msg.sender) revert SelfTrade();
+        uint256 size = leg.size;
+        if (size == 0 || size > o.remaining) revert BadParam();
+        uint256 id = o.id;
+        address maker = o.maker;
+        if (block.timestamp >= seriesInfo[id].expiry) revert Expired(id);
+        o.remaining -= size;
+
+        if (o.isBuy) {
+            // taker sells: escrowed cash goes to the taker, options to the maker
+            cash = (size * o.price) / 1e18;
+            if (leg.writeFirst && leg.hedgeId != 0) _writeHedged(msg.sender, maker, id, leg.hedgeId, size);
+            else if (leg.writeFirst) _writePair(msg.sender, maker, id, size);
+            else _update(msg.sender, maker, _one(id), _one(size));
+            fee = leg.writeFirst ? _fee(size, cash) : 0;
+            cashToken.safeTransfer(msg.sender, cash - fee);
+            _payFee(fee);
+            net = int256(cash - fee);
+            cashFlow[maker][id] -= int256(cash);
+            _autoClose(maker, id);
+        } else {
+            // taker buys: pays the maker, receives the escrowed options
+            cash = _ceilDiv(size * o.price, 1e18);
+            bool opening = shortSize[msg.sender][id] == 0 && hedges[msg.sender][id].size == 0;
+            fee = opening ? _fee(size, cash) : 0;
+            cashToken.safeTransferFrom(msg.sender, maker, cash);
+            if (fee > 0) {
+                cashToken.safeTransferFrom(msg.sender, treasury, fee);
+                feesCollected += fee;
+            }
+            net = -int256(cash + fee);
+            cashFlow[maker][id] += int256(cash);
+            _update(address(this), msg.sender, _one(id), _one(size));
+            _autoClose(msg.sender, id);
+        }
+        cashFlow[msg.sender][id] += net;
+        emit OrderFilled(leg.orderId, msg.sender, size, cash, fee, leg.writeFirst || fee > 0);
+        if (o.remaining == 0) delete orders[leg.orderId];
+    }
+
+    function _writeHedged(address writer, address longTo, uint256 id, uint256 hedgeId, uint256 size) internal {
+        if (size < MIN_SIZE) revert SizeTooSmall();
+        Series storage s = seriesInfo[id];
+        Series storage h = seriesInfo[hedgeId];
+        if (
+            hedgeId == id || h.underlying != s.underlying || h.expiry != s.expiry || h.isCall != s.isCall || h.settled
+                || block.timestamp >= s.expiry
+        ) revert BadHedge(hedgeId);
+        Hedge storage pos = hedges[writer][id];
+        if (pos.size > 0 && pos.hedgeId != hedgeId) revert BadHedge(hedgeId);
+        uint256 extra = _spreadExtra(s, h, size);
+        if (extra > 0) {
+            if (s.isCall) IERC20(s.underlying).safeTransferFrom(writer, address(this), extra);
+            else cashToken.safeTransferFrom(writer, address(this), extra);
+        }
+        _update(writer, address(this), _one(hedgeId), _one(size)); // lock the hedge longs
+        if (hedgeLocked[id][hedgeId] == 0) hedgeIdsOf[id].push(hedgeId);
+        hedgeLocked[id][hedgeId] += size;
+        pos.hedgeId = hedgeId;
+        pos.size += size;
+        pos.extra += extra;
+        s.openInterest += size;
+        _update(address(0), longTo, _one(id), _one(size));
+        emit SpreadWritten(writer, id, hedgeId, size, extra);
+    }
+
+    /// @dev Collateral on top of the hedge so it always covers the short: puts need the strike gap in cash when the
+    ///      long strike is lower; calls need (K_long - K_short)/K_short shares when the long strike is higher.
+    function _spreadExtra(Series storage s, Series storage h, uint256 size) internal view returns (uint256) {
+        if (s.isCall) {
+            if (h.strike <= s.strike) return 0;
+            return _ceilDiv(size * 10 ** underlyingDecimals[s.underlying] * (h.strike - s.strike), 1e18 * uint256(s.strike));
+        }
+        if (h.strike >= s.strike) return 0;
+        return _ceilDiv(size * (s.strike - h.strike) * 10 ** cashDecimals, 1e26);
+    }
+
+    function _closeHedged(address writer, uint256 id, uint256 size) internal {
+        if (size == 0) return;
+        Series storage s = _series(id);
+        if (s.settled) revert Expired(id);
+        Hedge storage pos = hedges[writer][id];
+        if (pos.size < size) revert InsufficientShort(pos.size, size);
+        uint256 extraOut = (pos.extra * size) / pos.size;
+        _burn(writer, id, size);
+        pos.size -= size;
+        pos.extra -= extraOut;
+        hedgeLocked[id][pos.hedgeId] -= size;
+        s.openInterest -= size;
+        _update(address(this), writer, _one(pos.hedgeId), _one(size)); // hedge longs back
+        _pay(s, writer, extraOut);
+        emit SpreadClosed(writer, id, size);
+    }
+
     // ------------------------------------------------------------------ settlement
 
     function settle(uint256 id) public {
@@ -287,6 +408,16 @@ contract OptionsBook is ERC1155, Ownable, Pausable, ReentrancyGuard {
         s.settled = true;
         s.settlementPrice = uint128(px);
         emit Settled(id, px);
+        // Exercise the spread hedges this contract holds; their payout stays here to pay this series' holders.
+        uint256[] storage hs = hedgeIdsOf[id];
+        for (uint256 i; i < hs.length; ++i) {
+            uint256 locked = hedgeLocked[id][hs[i]];
+            if (locked == 0) continue;
+            settle(hs[i]);
+            hedgeLocked[id][hs[i]] = 0;
+            _burn(address(this), hs[i], locked);
+            seriesInfo[hs[i]].openInterest -= locked;
+        }
     }
 
     /// @notice Burn expired longs for the payout: calls pay stock tokens, puts pay cash.
@@ -306,13 +437,25 @@ contract OptionsBook is ERC1155, Ownable, Pausable, ReentrancyGuard {
         Series storage s = _series(id);
         if (!s.settled) settle(id);
         uint256 size = shortSize[msg.sender][id];
-        if (size == 0) revert InsufficientShort(0, 1);
+        Hedge memory pos = hedges[msg.sender][id];
+        if (size == 0 && pos.size == 0) revert InsufficientShort(0, 1);
         shortSize[msg.sender][id] = 0;
-        (, returned) = _split(s, size);
+        if (size > 0) (, returned) = _split(s, size);
+        if (pos.size > 0) {
+            delete hedges[msg.sender][id];
+            // hedge payout + extra - what this short owes (rounded against the writer), never below zero
+            (uint256 hedgeIn,) = _split(seriesInfo[pos.hedgeId], pos.size);
+            (uint256 owed,) = _split(s, pos.size);
+            uint256 assets = hedgeIn + pos.extra;
+            uint256 back = assets > owed + 1 ? assets - owed - 1 : 0;
+            returned += back;
+            if (!s.isCall) cashFlow[msg.sender][id] += int256(back) - int256(pos.extra);
+        }
         _pay(s, msg.sender, returned);
-        if (!s.isCall) {
+        if (!s.isCall && size > 0) {
             // a put writer's P&L is premium + what comes back - what was locked
-            cashFlow[msg.sender][id] += int256(returned) - int256(_collateral(s, size));
+            (, uint256 plainBack) = _split(s, size);
+            cashFlow[msg.sender][id] += int256(plainBack) - int256(_collateral(s, size));
         }
         emit Redeemed(msg.sender, id, size, returned);
     }
@@ -428,9 +571,18 @@ contract OptionsBook is ERC1155, Ownable, Pausable, ReentrancyGuard {
     function _autoClose(address account, uint256 id) internal {
         uint256 short = shortSize[account][id];
         // After settlement the long is exercised and the short redeemed separately (e.g. an ask cancelled post-expiry).
-        if (short == 0 || seriesInfo[id].settled) return;
+        if (seriesInfo[id].settled) return;
+        if (short == 0) return _autoCloseHedged(account, id);
         uint256 bal = balanceOf(account, id);
         _closePair(account, id, bal < short ? bal : short);
+        _autoCloseHedged(account, id);
+    }
+
+    function _autoCloseHedged(address account, uint256 id) internal {
+        uint256 hs = hedges[account][id].size;
+        if (hs == 0 || seriesInfo[id].settled) return;
+        uint256 bal = balanceOf(account, id);
+        _closeHedged(account, id, bal < hs ? bal : hs);
     }
 
     /// @dev Locked when writing: rounded up. Released by closing a pair: rounded down, so dust stays as a buffer.

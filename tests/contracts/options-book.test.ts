@@ -164,6 +164,30 @@ describe.skipIf(!hasAnvil)('OptionsBook on anvil', () => {
     expect((await cash.balanceOf(writer.address)) - wBefore).toBe(usd(38 - 0.48));
   });
 
+  test('bull put spread in one transaction: buy the 90 put, write the 95 put against it, lock only the $5 gap', async () => {
+    const stockAddr = await stock.getAddress();
+    const put90 = await book.seriesId(stockAddr, px8(90), expiry, false);
+    // the buyer makes both markets: writes and offers a 90 put, bids for a 95 put
+    const askR = await (await as(book, buyer).postOrder(stockAddr, px8(90), expiry, false, false, size(1), usd(0.5), true)).wait();
+    const bidR = await (await as(book, buyer).postOrder(stockAddr, px8(95), expiry, false, true, size(1), usd(1.6), false)).wait();
+    const legs = [
+      { orderId: postedId(askR!), size: size(1), writeFirst: false, hedgeId: 0n },
+      { orderId: postedId(bidR!), size: size(1), writeFirst: true, hedgeId: put90 },
+    ];
+    // pays 0.50 + 0.02 fee, receives 1.60 - 0.02 fee: net +$1.06 credit; demanding more reverts the whole combo
+    expect(await revertName(as(book, writer).fillMany.staticCall(legs, usd(1.07)))).toBe('Slippage');
+    const before = await cash.balanceOf(writer.address);
+    await (await as(book, writer).fillMany(legs, usd(1.06))).wait();
+    // credit 1.06 minus $5 extra collateral (the strike gap) = max loss locked, not the $95 strike
+    expect(before - (await cash.balanceOf(writer.address))).toBe(usd(5 - 1.06));
+    const pos = await book.hedges(writer.address, putId);
+    expect(pos.size).toBe(size(1));
+    expect(pos.hedgeId).toBe(put90);
+    expect(pos.extra).toBe(usd(5));
+    expect(await book.hedgeLocked(putId, put90)).toBe(size(1));
+    expect(await book.balanceOf(writer.address, put90)).toBe(0n); // the hedge is locked in the book
+  });
+
   test('settles: ITM call pays the holder (S-K)/S shares; writer redeems the rest; puts expire worthless', async () => {
     expect(await revertName(book.settle.staticCall(callId))).toBe('NotExpired');
     await provider.send('evm_setNextBlockTimestamp', [expiry + 60]);
@@ -188,8 +212,17 @@ describe.skipIf(!hasAnvil)('OptionsBook on anvil', () => {
     // put at 95 with S=120: worthless; writer gets all 0.6 * $95 back
     const cBefore = await cash.balanceOf(writer.address);
     await (await as(book, writer).redeem(putId)).wait();
-    expect((await cash.balanceOf(writer.address)) - cBefore).toBe(usd(57));
-    expect(await book.cashFlow(writer.address, putId)).toBe(usd(1.5 - 0.02 - 0.48));
+    // plain short: 0.6 * $95; spread short: worthless hedge + $5 extra - 1 unit rounding buffer
+    expect((await cash.balanceOf(writer.address)) - cBefore).toBe(usd(57) + usd(5) - 1n);
+    expect(await book.cashFlow(writer.address, putId)).toBe(usd(1.5 - 0.02 - 0.48 + 1.58) - 1n);
+    expect((await book.hedges(writer.address, putId)).size).toBe(0n);
+    // the 90 put writer gets the full strike back (the hedge it sold was exercised inside the book, worthless)
+    const put90 = await book.seriesId(await stock.getAddress(), px8(90), expiry, false);
+    const b0 = await cash.balanceOf(buyer.address);
+    await (await as(book, buyer).redeem(put90)).wait();
+    expect((await cash.balanceOf(buyer.address)) - b0).toBe(usd(90));
+    // the buyer's 1 put95 (bought via the bid) expires worthless
+    await (await as(book, buyer).exercise(putId, await book.balanceOf(buyer.address, putId))).wait();
   });
 
   test('the book holds no more than it owes', async () => {

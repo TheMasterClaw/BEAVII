@@ -9,12 +9,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { CASH_TOKEN, explorerUrl } from '@/config/base-sepolia';
-import { b20Abi, optionsAbi } from '@/lib/abis/client';
+import { b20Abi, optionsAbi, optionsBookAbi } from '@/lib/abis/client';
 import { formatAge } from '@/lib/utils';
 import { txErrorMessage, useInjectedWallet } from '@/hooks/use-injected-wallet';
 import { PayoffChart } from '@/components/options/payoff-chart';
 import { StrategyPanel } from '@/components/options/strategy-panel';
 import { OrderBookPanel, type BookSeriesRef } from '@/components/options/order-book-panel';
+import { VolStrip } from '@/components/options/vol-strip';
+import { BacktestPanel } from '@/components/options/backtest-panel';
+import { HistoryPanel } from '@/components/options/history-panel';
+import { useOptionsBook } from '@/hooks/use-options-book';
+import { planCombo, type ComboPlan } from '@/lib/options-combo';
 import {
   YEAR_SECONDS,
   exerciseFee,
@@ -151,6 +156,7 @@ export default function OptionsPage() {
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
   const [refreshKey, setRefreshKey] = useState(0);
   const [bookPick, setBookPick] = useState<{ isCall: boolean; strike: number } | null>(null);
+  const book = useOptionsBook(account, refreshKey);
   const [lastPick, setLastPick] = useState<string>('');
 
   const load = useCallback(async () => {
@@ -301,6 +307,21 @@ export default function OptionsPage() {
       return optionsCall('buy', [...args, sizeWei, maxCost]);
     });
 
+  /** Pool roll: sell the position back, then buy the same strike one week later (two transactions). */
+  const rollPoolPosition = (p: Position) =>
+    run('Roll', async () => {
+      const sz = parseEther(p.size);
+      const next = p.expiry + 7 * 86_400;
+      if (!params || next > now + params.maxExpiry) throw new Error('The next weekly expiry is not listed yet.');
+      const [proceeds] = await read<readonly [bigint, bigint]>({ address: data!.address!, abi: optionsAbi, functionName: 'previewSell', args: [BigInt(p.id), sz] });
+      await optionsCall('sell', [BigInt(p.id), sz, (proceeds * 99n) / 100n]);
+      const args = [p.underlying, toStrike8(p.strike), BigInt(next), p.isCall] as const;
+      const [premium, fee] = await read<readonly [bigint, bigint]>({ address: data!.address!, abi: optionsAbi, functionName: 'previewBuy', args: [...args, sz] });
+      const maxCost = ((premium + fee) * 101n) / 100n + 1n;
+      await ensureAllowance(maxCost);
+      return optionsCall('buy', [...args, sz, maxCost]);
+    });
+
   const sellPosition = (p: Position) =>
     run('Sell', async () => {
       const sz = parseEther(p.size);
@@ -397,6 +418,67 @@ export default function OptionsPage() {
       ? { underlying: stock.address, testSymbol: stock.testSymbol, decimals: stock.decimals ?? 8, strike: bookSel.strike, expiry: activeExpiry, isCall: bookSel.isCall }
       : null;
   const spots = Object.fromEntries((data?.underlyings ?? []).map((u) => [u.address.toLowerCase(), { spot: u.spot, vol: u.vol }]));
+  // ---- order book: atomic multi-leg strategies
+  const units = (amountUsd: number) => BigInt(Math.round(amountUsd * 10 ** CASH_TOKEN.decimals));
+  const approveTo = async (token: string, spender: string, amount: bigint) => {
+    const c = { address: token, abi: b20Abi };
+    if ((await read<bigint>({ ...c, functionName: 'allowance', args: [account, spender] })) < amount) await write({ ...c, functionName: 'approve', args: [spender, amount] });
+  };
+  const shortsHeld = new Set((book?.user?.positions ?? []).filter((p) => Number(p.short) > 0 || Number(p.spreadShort) > 0).map((p) => p.seriesId));
+  const planFor = (legs: Leg[]): ComboPlan | null =>
+    book?.deployed && stock && activeExpiry ? planCombo(legs, stock.address, activeExpiry, book.orders, book.fees, account, shortsHeld) : null;
+
+  const tradeAsOne = (legs: Leg[], plan: ComboPlan) =>
+    run('Strategy order', async () => {
+      if (!book?.address || !stock) throw new Error('Order book not deployed.');
+      // re-plan on the latest book so a filled or cancelled order is not used
+      const fresh = planFor(legs) ?? plan;
+      if (fresh.missing.length) throw new Error('A leg lost its matching order. Refresh and try again.');
+      await approveTo(CASH_TOKEN.address, book.address, units(fresh.cashNeeded * 1.01 + 0.01));
+      if (fresh.stockNeeded > 0) await approveTo(stock.address, book.address, BigInt(Math.ceil(fresh.stockNeeded * 1.01 * 10 ** (stock.decimals ?? 8))) + 1n);
+      const comboLegs = fresh.legs.map((pl) => ({
+        orderId: BigInt(pl.order.orderId),
+        size: parseEther(pl.leg.size.toFixed(18)),
+        writeFirst: pl.leg.side === 'short',
+        hedgeId: pl.hedgeSeriesId ? BigInt(pl.hedgeSeriesId) : 0n,
+      }));
+      const minNet = units(fresh.net - Math.abs(fresh.net) * 0.01 - 0.01);
+      return (await write({ address: book.address, abi: optionsBookAbi, functionName: 'fillMany', args: [comboLegs, minNet] })).transactionHash;
+    });
+
+  /** Post every leg as a resting order at its estimated price (shorts are written and fully collateralised). */
+  const postLegs = (legs: Leg[]) =>
+    run('Post strategy legs', async () => {
+      if (!book?.address || !stock || !activeExpiry) throw new Error('Order book not deployed.');
+      let last: string | undefined;
+      for (const l of legs) {
+        const sz = parseEther(l.size.toFixed(18));
+        const px = units(Math.max(Number(l.premium.toFixed(2)), 0.01));
+        if (l.side === 'long') await approveTo(CASH_TOKEN.address, book.address, (sz * px) / 10n ** 18n + 1n);
+        else if (l.isCall) await approveTo(stock.address, book.address, BigInt(Math.ceil(l.size * 10 ** (stock.decimals ?? 8))) + 1n);
+        else await approveTo(CASH_TOKEN.address, book.address, units(l.size * l.strike) + 1n);
+        last = (
+          await write({
+            address: book.address,
+            abi: optionsBookAbi,
+            functionName: 'postOrder',
+            args: [stock.address, toStrike8(l.strike), BigInt(activeExpiry), l.isCall, l.side === 'long', sz, px, l.side === 'short'],
+          })
+        ).transactionHash;
+      }
+      return last;
+    });
+
+  /** "tTSLAc 380 call Dec 4" for any pool or book series id. */
+  const describeSeries = (id: string) => {
+    const s = [...(data?.series ?? []), ...(data?.user?.positions ?? [])].find((x) => x.id === id) ?? book?.series.find((x) => x.id === id);
+    return s ? `${s.testSymbol} ${num(s.strike, 2)} ${s.isCall ? 'call' : 'put'} ${formatExpiry(s.expiry)}` : `series ${id.slice(0, 6)}…`;
+  };
+  const openSeries = new Set([
+    ...(data?.user?.positions ?? []).map((p) => p.id),
+    ...(book?.user?.positions ?? []).filter((p) => Number(p.long) + Number(p.short) + Number(p.spreadShort) > 0).map((p) => p.seriesId),
+  ]);
+
   const pickLeg = (leg: Leg) => {
     if (leg.side === 'long' && leg.capped) {
       setPick({ isCall: leg.isCall, strike: leg.strike });
@@ -510,6 +592,7 @@ export default function OptionsPage() {
                 {spotStale && <span className="text-destructive"> · price too old to trade</span>}
               </CardDescription>
             )}
+            {stock && <VolStrip symbol={stock.symbol} iv={stock.vol} />}
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
@@ -648,8 +731,14 @@ export default function OptionsPage() {
           strikes={chain.map((r) => r.strike)}
           params={params}
           onPickLeg={pickLeg}
+          planFor={book?.deployed ? planFor : undefined}
+          onTradeAsOne={account ? tradeAsOne : undefined}
+          onPostLegs={account ? postLegs : undefined}
+          busy={Boolean(busy)}
         />
       )}
+
+      {stock && <BacktestPanel symbol={stock.symbol} testSymbol={stock.testSymbol} />}
 
       {params && (
         <div id="order-book">
@@ -663,7 +752,8 @@ export default function OptionsPage() {
             write={write}
             run={run}
             busy={busy}
-            refreshKey={refreshKey}
+            book={book}
+            maxExpiry={now + params.maxExpiry}
           />
         </div>
       )}
@@ -714,6 +804,11 @@ export default function OptionsPage() {
                           </td>
                           <td className="py-2 text-right">
                             {open && <Button size="sm" variant="outline" disabled={!canTx} onClick={() => sellPosition(p)}>Sell</Button>}
+                            {open && (
+                              <Button size="sm" variant="ghost" disabled={!canTx} onClick={() => rollPoolPosition(p)} title="Sell back and buy the same strike one week later (two transactions)">
+                                Roll
+                              </Button>
+                            )}
                             {expired && <Button size="sm" disabled={!canTx} onClick={() => exercisePosition(p)}>{p.settled && !p.payoutPerShare ? 'Clear' : 'Exercise'}</Button>}
                           </td>
                         </tr>
@@ -727,6 +822,10 @@ export default function OptionsPage() {
             )}
           </CardContent>
         </Card>
+      )}
+
+      {account && (data?.deployed || book?.deployed) && (
+        <HistoryPanel account={account} refreshKey={refreshKey} describe={describeSeries} openSeries={openSeries} />
       )}
 
       {data?.deployed && pool && (

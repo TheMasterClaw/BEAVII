@@ -41,7 +41,8 @@ export default function PortfolioPage() {
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error);
-      setStatus({ kind: 'ok', msg: '1,000 tUSDC is on its way to your wallet.', tx: body.txHashes?.[0] });
+      const gas = body.gasTx ? ', plus 0.0001 ETH for gas' : '';
+      setStatus({ kind: 'ok', msg: `1,000 tUSDC${gas} is on its way to your wallet.`, tx: body.txHashes?.[0] });
       await load();
     } catch (e) {
       setStatus({ kind: 'err', msg: `Faucet failed: ${txErrorMessage(e)}` });
@@ -139,8 +140,8 @@ export default function PortfolioPage() {
           <CardContent className="grid gap-4 md:grid-cols-3">
             <Step n={1} title="Get test funds" done={data.cash > 0}>
               <p>
-                Gas needs Base Sepolia ETH from the{' '}
-                <a className="underline" href={BASE_SEPOLIA.faucetUrl} target="_blank" rel="noreferrer">CDP faucet</a>. Test cash is free.
+                Test cash is free, and wallets low on ETH get a little for gas. Need more? Use the{' '}
+                <a className="underline" href={BASE_SEPOLIA.faucetUrl} target="_blank" rel="noreferrer">CDP faucet</a>.
               </p>
               <Button size="sm" className="mt-2" disabled={busy} onClick={faucet}>
                 <Droplets className="mr-1 h-4 w-4" /> {busy ? 'Minting…' : 'Get 1,000 tUSDC'}

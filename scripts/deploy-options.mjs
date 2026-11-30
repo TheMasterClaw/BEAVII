@@ -82,7 +82,8 @@ if (address && (await provider.getCode(address)) !== '0x') {
   );
   await c.waitForDeployment();
   address = c.target;
-  patchState({ options: { address, treasury, underlyings: [], deployTx: c.deploymentTransaction().hash } });
+  const deployBlock = (await c.deploymentTransaction().wait()).blockNumber;
+  patchState({ options: { address, treasury, underlyings: [], deployTx: c.deploymentTransaction().hash, deployBlock } });
   console.log(`  ✓ StockOptions ${address}`);
 }
 const options = address ? new ethers.Contract(address, artifact.abi, deployer) : null;
@@ -150,7 +151,8 @@ if (bookAddress && (await provider.getCode(bookAddress)) !== '0x') {
   );
   await c.waitForDeployment();
   bookAddress = c.target;
-  patchState({ optionsBook: { address: bookAddress, treasury, deployTx: c.deploymentTransaction().hash } });
+  const deployBlock = (await c.deploymentTransaction().wait()).blockNumber;
+  patchState({ optionsBook: { address: bookAddress, treasury, deployTx: c.deploymentTransaction().hash, deployBlock } });
   console.log(`  ✓ OptionsBook ${bookAddress}`);
 }
 const book = bookAddress ? new ethers.Contract(bookAddress, bookArtifact.abi, deployer) : null;

@@ -3,7 +3,10 @@
  */
 import { ethers } from 'ethers';
 import OptionsJSON from '@/lib/abis/StockOptions.json';
-import { HAS_OPTIONS, OPTIONS_ADDRESS, findStock } from '@/config/base-sepolia';
+import BookJSON from '@/lib/abis/OptionsBook.json';
+import { DEPLOYMENT, HAS_OPTIONS, HAS_OPTIONS_BOOK, OPTIONS_ADDRESS, OPTIONS_BOOK_ADDRESS, findStock } from '@/config/base-sepolia';
+import { DEFAULT_VOLS } from '@/lib/options-math';
+import { volStats } from '@/lib/options-vol';
 import { getBaseSepoliaProvider, getStockAgentSigner } from '@/lib/stock-vault';
 import { withAgentSigner } from '@/lib/stock-agent';
 
@@ -18,15 +21,57 @@ export function getStockOptions(runner: ethers.ContractRunner = getBaseSepoliaPr
  * Static-calls first so a run with nothing to settle sends no transaction.
  */
 export async function settleExpiredOptions() {
-  if (!HAS_OPTIONS) return { settled: 0, skipped: 'options not deployed' };
+  if (!HAS_OPTIONS && !HAS_OPTIONS_BOOK) return { settled: 0, skipped: 'options not deployed' };
   return withAgentSigner(async () => {
-    const options = getStockOptions(getStockAgentSigner());
-    const pending = Number(await options.settleExpired.staticCall());
-    if (!pending) return { settled: 0 };
-    const tx = await options.settleExpired();
-    await tx.wait();
-    return { settled: pending, txHash: tx.hash as string };
+    const signer = getStockAgentSigner();
+    const out: { settled: number; txHash?: string; bookSettled: number; bookTxHashes: string[] } = { settled: 0, bookSettled: 0, bookTxHashes: [] };
+    if (HAS_OPTIONS) {
+      const options = getStockOptions(signer);
+      const pending = Number(await options.settleExpired.staticCall());
+      if (pending) {
+        const tx = await options.settleExpired();
+        await tx.wait();
+        Object.assign(out, { settled: pending, txHash: tx.hash as string });
+      }
+    }
+    if (HAS_OPTIONS_BOOK) {
+      // The book has no batch settle: settle each expired, unsettled series that has a settlement price.
+      const book = new ethers.Contract(OPTIONS_BOOK_ADDRESS, BookJSON.abi, signer);
+      const n = Number(await book.seriesCount());
+      const now = Math.floor(Date.now() / 1000);
+      for (let i = 0; i < n; i++) {
+        const [id, s] = await book.seriesAt(i);
+        if (s.settled || Number(s.expiry) > now) continue;
+        try {
+          await book.settle.staticCall(id);
+        } catch {
+          continue; // no settlement price yet
+        }
+        const tx = await book.settle(id);
+        await tx.wait();
+        out.bookSettled++;
+        out.bookTxHashes.push(tx.hash);
+      }
+    }
+    return out;
   });
+}
+
+/**
+ * Set every optionable stock's pool vol from its own 30-day realised volatility (x1.1 for a small risk premium,
+ * floored at 15%), so prices track the market instead of a fixed guess. Falls back to the defaults on no history.
+ */
+export async function autoSetOptionVols() {
+  const symbols = DEPLOYMENT.options?.underlyings?.length ? DEPLOYMENT.options.underlyings : Object.keys(DEFAULT_VOLS);
+  const vols: Record<string, number> = {};
+  for (const sym of symbols) {
+    const stock = findStock(sym);
+    if (!stock) continue;
+    const st = await volStats(stock).catch(() => null);
+    const rv = st?.realized30;
+    vols[sym] = Number((rv && Number.isFinite(rv) ? Math.max(rv * 1.1, 0.15) : DEFAULT_VOLS[sym] ?? 0.5).toFixed(4));
+  }
+  return { ...(await setOptionVols(vols)), vols };
 }
 
 /** Set implied vols, e.g. { TSLAc: 0.6 } (60%). 0 stops new trades on that stock. The agent key must be authorized. */

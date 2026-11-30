@@ -71,9 +71,9 @@ interface Deployment {
   /** Owns the exchange; the agent key may list user-imported tokens through it (scripts/deploy-lister.mjs). */
   assetLister?: { address: string };
   /** Fractional calls/puts pool (scripts/deploy-options.mjs). Prices against the StockExchange feed. */
-  options?: { address: string; treasury?: string; underlyings?: string[] };
+  options?: { address: string; treasury?: string; underlyings?: string[]; deployBlock?: number };
   /** Peer-to-peer options order book (scripts/deploy-options.mjs): users write and trade with each other. */
-  optionsBook?: { address: string; treasury?: string };
+  optionsBook?: { address: string; treasury?: string; deployBlock?: number };
   basket?: { symbol: string; address: string; weight: number }[];
   deployedAt?: string;
 }

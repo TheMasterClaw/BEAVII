@@ -4,7 +4,7 @@ import { getStockAgentSigner, getStockVault } from '@/lib/stock-vault';
 import { isAgentAuthorized as authorized, rebalanceFlagship, syncPrices } from '@/lib/stock-agent';
 import { recordNavSnapshots } from '@/lib/nav-history/record';
 import { invalidateEtfCache } from '@/lib/etf-cache';
-import { setOptionVols, settleExpiredOptions } from '@/lib/options-agent';
+import { autoSetOptionVols, setOptionVols, settleExpiredOptions } from '@/lib/options-agent';
 
 export const dynamic = 'force-dynamic';
 // Price sync + NAV snapshot (and a first-run history backfill) can outlast the default limit.
@@ -18,7 +18,7 @@ export const maxDuration = 60;
  *   allows prices up to 7 days old (maxPriceAge), so a skipped run only delays.
  * POST /api/stocks/agent { action }  -> "sync-prices" | "rebalance" | "set-weights" (weights: {TSLAc: 2500, ...})
  *                                       | "record-history" (snapshot NAV now + backfill ITFs with no history)
- *                                       | "settle-options" | "set-vols" (vols: {TSLAc: 0.6, ...})
+ *                                       | "settle-options" | "set-vols" (vols: {TSLAc: 0.6, ...}) | "auto-vols" (from 30d realised vol)
  * Every action needs `Authorization: Bearer <STOCK_AGENT_SECRET|CRON_SECRET>`. sync-prices used to be open, but
  * letting anyone choose when the oracle moves enables a deposit -> sync -> withdraw arbitrage (audit F-03).
  * set-weights needs the agent key to own the vault (vault.setWeights is onlyOwner).
@@ -69,8 +69,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true, ...(await settleExpiredOptions()) });
       case 'set-vols':
         return NextResponse.json({ ok: true, ...(await setOptionVols(body.vols ?? {})) });
+      case 'auto-vols':
+        return NextResponse.json({ ok: true, ...(await autoSetOptionVols()) });
       default:
-        return NextResponse.json({ error: 'action must be sync-prices | rebalance | set-weights | record-history | settle-options | set-vols' }, { status: 400 });
+        return NextResponse.json({ error: 'action must be sync-prices | rebalance | set-weights | record-history | settle-options | set-vols | auto-vols' }, { status: 400 });
     }
   } catch (e) {
     console.error('stock agent failed', e);

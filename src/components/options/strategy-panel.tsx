@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PayoffChart } from '@/components/options/payoff-chart';
+import type { ComboPlan } from '@/lib/options-combo';
 import {
   STRATEGIES,
   YEAR_SECONDS,
@@ -30,13 +31,20 @@ interface Props {
   params: OptionParams;
   /** Load one leg into the trade ticket (long, from the pool) or the order book (short or uncapped call). */
   onPickLeg: (leg: Leg) => void;
+  /** Plan the strategy against the live order book (null when the book is not deployed). */
+  planFor?: (legs: Leg[]) => ComboPlan | null;
+  /** Execute every leg atomically on the order book. */
+  onTradeAsOne?: (legs: Leg[], plan: ComboPlan) => void;
+  /** Post every leg as a resting limit order at its estimated price. */
+  onPostLegs?: (legs: Leg[]) => void;
+  busy?: boolean;
 }
 
 const usd = (n: number) => (Number.isFinite(n) ? n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }) : 'Unlimited');
 const pct = (n: number) => `${(n * 100).toFixed(0)}%`;
 
 /** Preset strategies with payoff, probability of profit, max profit/loss, breakevens and net Greeks. */
-export function StrategyPanel({ symbol, spot, vol, expiry, now, strikes, params, onPickLeg }: Props) {
+export function StrategyPanel({ symbol, spot, vol, expiry, now, strikes, params, onPickLeg, planFor, onTradeAsOne, onPostLegs, busy }: Props) {
   const [key, setKey] = useState<StrategyKey>('long-call');
   const [size, setSize] = useState('0.1');
   const sizeNum = Math.max(Number(size) || 0, 0);
@@ -64,6 +72,9 @@ export function StrategyPanel({ symbol, spot, vol, expiry, now, strikes, params,
   );
   const em = expectedMove(spot, vol, t);
   const meta = STRATEGIES[key];
+  // Atomic execution trades every leg on the order book, so calls there are uncapped.
+  const bookLegs = useMemo(() => legs.map((l) => ({ ...l, capped: false })), [legs]);
+  const plan = planFor && sizeNum > 0 ? planFor(bookLegs) : null;
 
   return (
     <Card>
@@ -152,10 +163,36 @@ export function StrategyPanel({ symbol, spot, vol, expiry, now, strikes, params,
               label={`${meta.name} on ${symbol}: profit and loss at expiry across stock prices`}
             />
           )}
+          {plan && (
+            <div className="mt-4 rounded-md border p-3 text-sm">
+              <p className="font-medium">Trade it as one order on the order book</p>
+              {plan.missing.length ? (
+                <p className="mt-1 text-muted-foreground">
+                  {plan.missing.length} of {legs.length} legs have no matching order yet (
+                  {plan.missing.map((m) => `${m.leg.side === 'long' ? 'buy' : 'sell'} ${m.leg.strike} ${m.leg.isCall ? 'call' : 'put'}`).join(', ')}).
+                  Post them as limit orders and the strategy fills as other users trade with you.
+                </p>
+              ) : (
+                <p className="mt-1 tabular-nums text-muted-foreground">
+                  All legs available. {plan.net >= 0 ? 'Net credit' : 'Net debit'} {usd(Math.abs(plan.net))} including {usd(plan.fees)} fees ·
+                  locks {plan.cashNeeded > 0 ? usd(plan.cashNeeded) : ''}
+                  {plan.stockNeeded > 0 ? ` ${plan.stockNeeded.toFixed(4)} ${symbol}` : ''} · shorts written as spreads lock only the strike gap.
+                </p>
+              )}
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button size="sm" disabled={busy || plan.missing.length > 0 || !onTradeAsOne} onClick={() => onTradeAsOne?.(bookLegs, plan)}>
+                  Trade all {legs.length} legs now
+                </Button>
+                <Button size="sm" variant="outline" disabled={busy || !onPostLegs} onClick={() => onPostLegs?.(bookLegs)}>
+                  Post all legs as limit orders
+                </Button>
+              </div>
+            </div>
+          )}
           <p className="mt-2 text-xs text-muted-foreground">
             Probability of profit uses the same volatility as the prices (a model estimate, not a promise). Pool calls pay at
             most their strike; when a strategy sells a call, its calls come from the order book so the risk stays defined.
-            Legs trade one at a time.
+            “Trade all legs now” is atomic: every leg fills, or none do.
           </p>
         </div>
       </CardContent>
