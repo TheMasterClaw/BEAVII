@@ -10,6 +10,7 @@ import { FundCover } from '@/components/FundCover';
 import { BrandMark } from '@/components/BrandMark';
 import { BASE_SEPOLIA } from '@/config/base-sepolia';
 import { bpsToPct, type EtfDetail, type EtfSummary } from '@/lib/etf-shared';
+import { SectionHead } from '@/components/ui/section-head';
 
 // "The Beaver Ledger" landing (.stitch/DESIGN.md). Every number on this page is live from the chain.
 
@@ -129,18 +130,6 @@ function CoverStory({ fund }: { fund: EtfDetail | null }) {
         </figcaption>
       </figure>
     </Link>
-  );
-}
-
-function SectionHead({ n, title, aside }: { n: string; title: string; aside?: React.ReactNode }) {
-  return (
-    <div className="flex items-end justify-between gap-4 border-b border-foreground pb-3">
-      <h2 className="text-4xl sm:text-5xl">
-        <span className="mr-3 align-top font-mono text-xs tracking-[0.1em] text-brand">§{n}</span>
-        {title}
-      </h2>
-      {aside}
-    </div>
   );
 }
 

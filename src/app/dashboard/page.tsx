@@ -11,6 +11,7 @@ import { bpsToPct } from '@/lib/etf-shared';
 import type { Portfolio } from '@/lib/etf';
 import { txErrorMessage, useInjectedWallet } from '@/hooks/use-injected-wallet';
 import { PortfolioCharts } from '@/components/charts/portfolio-charts';
+import { ActivityFeed } from '@/components/activity/activity-feed';
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n >= 1000 ? 0 : 2 });
 const qty = (n: number, max = 4) => n.toLocaleString('en-US', { maximumFractionDigits: max });
@@ -252,6 +253,29 @@ export default function PortfolioPage() {
                 </dl>
               </Link>
             ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {data && (data.positions.length > 0 || data.managed.length > 0) && (
+        <Card>
+          <CardHeader className="flex flex-row items-start justify-between gap-4">
+            <div>
+              <CardTitle className="text-base">Your activity</CardTitle>
+              <CardDescription>Your buys, redemptions and launches, from the chain.</CardDescription>
+            </div>
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/dashboard/managers/${account}`}>Your public profile</Link>
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <ActivityFeed
+              actor={account}
+              you={account}
+              etfNames={Object.fromEntries([...data.positions.map((p) => p.etf), ...data.managed].map((e) => [e.address.toLowerCase(), e.name]))}
+              limit={15}
+              empty="Nothing recorded yet. Your next buy or redemption will show up here."
+            />
           </CardContent>
         </Card>
       )}

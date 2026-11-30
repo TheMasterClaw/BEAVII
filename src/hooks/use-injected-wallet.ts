@@ -28,7 +28,18 @@ const chainId = BASE_SEPOLIA_CHAIN_ID;
 async function confirm(hash: Hex): Promise<TransactionReceipt> {
   const receipt = await waitForTransactionReceipt(wagmiConfig, { hash, chainId });
   if (receipt.status !== 'success') throw new Error(`Transaction ${hash} reverted`);
+  reportActivity(hash);
   return receipt;
+}
+
+/**
+ * Tell the server about a confirmed transaction so ITF activity feeds update right away. The server reads the
+ * receipt from the chain itself and ignores transactions that touched no ITF. Fire and forget.
+ */
+function reportActivity(hash: Hex) {
+  fetch('/api/activity', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tx: hash }), keepalive: true }).catch(
+    () => undefined,
+  );
 }
 
 /**

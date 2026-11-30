@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { STOCKS, type TestStock } from '@/config/base-sepolia';
-import { ETF_FACTORY_ADDRESS, FACTORY_DEPLOYED, FEE_LIMITS, estimateManagerYearlyUsd } from '@/lib/etf-shared';
+import { ETF_FACTORY_ADDRESS, FACTORY_DEPLOYED, FEE_LIMITS, STOCK_EXCHANGE_ADDRESS, estimateManagerYearlyUsd } from '@/lib/etf-shared';
 import { factoryAbi } from '@/lib/abis/client';
 import { txErrorMessage, useInjectedWallet } from '@/hooks/use-injected-wallet';
 import { useListedStocks } from '@/hooks/use-listed-stocks';
@@ -60,6 +60,17 @@ export function CreateETFForm() {
       .filter((s) => s.symbol.toLowerCase().includes(q) || s.testSymbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q))
       .slice(0, 12);
   }, [query, picked, available]);
+
+  // Prefill from a stock page: /dashboard/create?stock=AAPLc. Read after mount (the page is statically prerendered),
+  // once the listed set is known so an unlisted stock is never added.
+  const [prefilled, setPrefilled] = useState(false);
+  useEffect(() => {
+    if (prefilled || (STOCK_EXCHANGE_ADDRESS && !listed)) return;
+    setPrefilled(true);
+    const want = new URLSearchParams(window.location.search).get('stock');
+    const s = want && available.find((x) => x.symbol.toLowerCase() === want.toLowerCase() || x.testSymbol.toLowerCase() === want.toLowerCase());
+    if (s) setPicks((p) => (p.some((x) => x.stock.address === s.address) ? p : equalize([...p, { stock: s, weightPct: '0' }])));
+  }, [prefilled, listed, available]);
 
   const totalBps = picks.reduce((a, p) => a + pctToBps(p.weightPct), 0);
   const fees = { managementFeeBps: pctToBps(mgmtPct), entryFeeBps: pctToBps(entryPct), exitFeeBps: pctToBps(exitPct) };

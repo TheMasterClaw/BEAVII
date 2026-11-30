@@ -369,13 +369,23 @@ function StockTable({ rows, showWeights, onDrip }: { rows: StockRow[]; showWeigh
           {rows.map((s) => (
             <tr key={s.address} className="border-b last:border-0">
               <td className="py-2 pr-4">
-                <div className="flex items-center gap-2">
-                  {s.iconUrl && <img src={s.iconUrl} alt="" width={24} height={24} className="rounded-full" />}
-                  <div>
-                    <div className="font-medium">{s.testSymbol}</div>
-                    <div className="text-xs text-muted-foreground">{s.name}</div>
+                {s.address ? (
+                  <Link href={`/dashboard/stocks/${encodeURIComponent(s.symbol)}`} className="group flex items-center gap-2">
+                    {s.iconUrl && <img src={s.iconUrl} alt="" width={24} height={24} className="rounded-full" />}
+                    <div>
+                      <div className="font-medium group-hover:text-brand">{s.testSymbol}</div>
+                      <div className="text-xs text-muted-foreground">{s.name}</div>
+                    </div>
+                  </Link>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    {s.iconUrl && <img src={s.iconUrl} alt="" width={24} height={24} className="rounded-full" />}
+                    <div>
+                      <div className="font-medium">{s.testSymbol}</div>
+                      <div className="text-xs text-muted-foreground">{s.name}</div>
+                    </div>
                   </div>
-                </div>
+                )}
               </td>
               {showWeights && <td className="py-2 pr-4 text-right tabular-nums">{(s.targetWeightBps / 100).toFixed(2)}%</td>}
               <td className="py-2 pr-4 text-right tabular-nums">

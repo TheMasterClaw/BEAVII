@@ -21,6 +21,7 @@ import { FACTORY_DEPLOYED, getEtfFactory, getEtfVault, isFactoryEtf, listEtfs, r
 import { agentStore, publicRecord, type AgentRecord } from '@/lib/agent-accounts/store';
 import { agentWallet, ensureGas, ethWithdrawReserve, withAgentLock } from '@/lib/agent-accounts/wallet';
 import { limit } from '@/lib/rate-limit';
+import { ingestTx } from '@/lib/activity/indexer';
 
 // ---------------------------------------------------------------- keys
 
@@ -98,6 +99,8 @@ async function send(p: Promise<ethers.ContractTransactionResponse | ethers.Trans
     const tx = await p;
     const r = await tx.wait();
     if (!r || r.status !== 1) throw new ToolError(`transaction ${tx.hash} failed`, 502);
+    // Feed the ITF activity log; never let that fail the tool call.
+    ingestTx(r.hash).catch((e) => console.warn(`[agent-gateway] activity ingest ${r.hash}: ${(e as Error).message}`));
     return r;
   } catch (e) {
     if (e instanceof ToolError) throw e;

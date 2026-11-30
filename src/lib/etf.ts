@@ -250,3 +250,30 @@ export async function isFactoryEtf(address: string): Promise<boolean> {
   }
   return false;
 }
+
+export interface EtfHolder {
+  etf: EtfSummary;
+  targetWeightBps: number;
+  /** Token units held (whole tokens). */
+  balance: number;
+  active: boolean;
+}
+
+/** Every ITF that holds `token` or targets it, with its weight and balance. One multicall across all ITFs. */
+export async function holdersOf(token: string): Promise<EtfHolder[]> {
+  const etfs = await listEtfs();
+  if (!etfs.length) return [];
+  const mc = new ethers.Contract(MULTICALL3, MULTICALL3_ABI, getBaseSepoliaProvider());
+  const res: { success: boolean; returnData: string }[] = await mc.aggregate3(
+    etfs.map((e) => ({ target: e.address, allowFailure: true, callData: vaultIface.encodeFunctionData('getAsset', [token]) })),
+  );
+  const decimals = findStock(token)?.decimals ?? 18;
+  const out: EtfHolder[] = [];
+  res.forEach((r, i) => {
+    if (!r.success || r.returnData === '0x') return;
+    const [a] = vaultIface.decodeFunctionResult('getAsset', r.returnData) as unknown as [{ targetWeight: bigint; balance: bigint; active: boolean }];
+    if (a.targetWeight === BigInt(0) && a.balance === BigInt(0)) return;
+    out.push({ etf: etfs[i], targetWeightBps: Number(a.targetWeight), balance: Number(ethers.formatUnits(a.balance, decimals)), active: a.active });
+  });
+  return out.sort((x, y) => y.targetWeightBps - x.targetWeightBps);
+}

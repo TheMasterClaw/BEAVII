@@ -6,10 +6,10 @@
 import { ethers } from 'ethers';
 import { STOCK_VAULT_ABI, getBaseSepoliaProvider } from '@/lib/stock-vault';
 import { listEtfs } from '@/lib/etf';
+import { blockAtTime, measureBlockTime } from '@/lib/chain-time';
 import { navHistory, type NavPoint } from './store';
 
 const DAY = 86_400;
-const BLOCK_TIME = 2; // seconds; fixed on Base (OP Stack)
 const MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11';
 const mcIface = new ethers.Interface([
   'function aggregate3((address target, bool allowFailure, bytes callData)[] calls) view returns ((bool success, bytes returnData)[])',
@@ -40,14 +40,24 @@ async function backfill(etf: string, from: number, to: number, deadline: number)
   const days: number[] = [];
   for (let t = Math.floor(to / DAY) * DAY; t > from; t -= DAY) days.push(t);
 
+  // Find each day's block first (newest to oldest, each anchored on the previous: ~1 request per day), then read
+  // NAV at those blocks 5 at a time, well under the public RPC's ~25 req/s.
+  const spb = await measureBlockTime(100_000, provider, head);
+  const blocks: number[] = [];
+  let anchor = { number: head.number, timestamp: head.timestamp };
+  for (const t of days) {
+    if (Date.now() >= deadline) break;
+    const n = await blockAtTime(t, { provider, anchor, spb });
+    blocks.push(n);
+    anchor = { number: n, timestamp: t };
+    if (n === 0) break;
+  }
   const out: NavPoint[] = [];
-  for (let i = 0; i < days.length && Date.now() < deadline; i += 5) {
-    // 5 at a time keeps well under the public RPC's ~25 req/s
+  for (let i = 0; i < blocks.length && Date.now() < deadline; i += 5) {
     const batch = await Promise.allSettled(
-      days.slice(i, i + 5).map(async (t) => {
-        const block = head.number - Math.ceil((head.timestamp - t) / BLOCK_TIME);
+      blocks.slice(i, i + 5).map(async (block, j) => {
         const p = block > 0 ? await readAt(etf, block) : null;
-        return p && { ...p, t };
+        return p && { ...p, t: days[i + j] };
       }),
     );
     for (const r of batch) if (r.status === 'fulfilled' && r.value) out.push(r.value);
