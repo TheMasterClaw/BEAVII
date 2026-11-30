@@ -186,7 +186,7 @@ export default function StockDetailPage({ params }: { params: Promise<{ symbol: 
         )}
         <p className="text-xs text-muted-foreground">
           Daily close of the real-world {s?.kind === 'crypto' ? 'asset' : 'share'} ({data?.history.ticker ?? '…'})
-          {s?.multiplier && s.multiplier !== 1 ? ` × ${s.multiplier} token multiplier` : ''}, from Yahoo Finance. For context only: the test token trades at the
+          {s?.multiplier && s.multiplier !== 1 ? ` × ${Number(s.multiplier.toFixed(4))} token multiplier` : ''}, from Yahoo Finance. For context only: the test token trades at the
           onchain price above, which the protocol agent syncs on weekdays.
         </p>
       </section>

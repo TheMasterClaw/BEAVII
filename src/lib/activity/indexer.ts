@@ -56,8 +56,18 @@ async function blockTimes(blocks: number[]) {
   const out = new Map<number, number>();
   const uniq = [...new Set(blocks)];
   for (let i = 0; i < uniq.length; i += 5) {
-    const got = await Promise.all(uniq.slice(i, i + 5).map((n) => provider.getBlock(n)));
-    got.forEach((b, j) => out.set(uniq[i + j], b?.timestamp ?? Math.floor(Date.now() / 1000)));
+    const chunk = uniq.slice(i, i + 5);
+    // The public RPC's 25/s limit is shared with everything else on this IP: retry with backoff.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const got = await Promise.all(chunk.map((n) => provider.getBlock(n)));
+        got.forEach((b, j) => out.set(chunk[j], b?.timestamp ?? Math.floor(Date.now() / 1000)));
+        break;
+      } catch (e) {
+        if (attempt >= 4) throw e;
+        await sleep(1000 * attempt);
+      }
+    }
   }
   return out;
 }
@@ -236,14 +246,23 @@ export async function syncActivity({ budgetMs = 20_000, onProgress }: { budgetMs
       }
       failures = 0;
 
-      for (const emitter of new Set(logs.map((l) => l.address.toLowerCase()))) {
-        if (vaults.has(emitter) || rejected.has(emitter)) continue;
-        ((await isOurVault(emitter)) ? vaults : rejected).add(emitter);
+      let events: ActivityEvent[];
+      try {
+        for (const emitter of new Set(logs.map((l) => l.address.toLowerCase()))) {
+          if (vaults.has(emitter) || rejected.has(emitter)) continue;
+          ((await isOurVault(emitter)) ? vaults : rejected).add(emitter);
+        }
+        const ours = logs.filter((l) => vaults.has(l.address.toLowerCase()));
+        const times = await blockTimes(ours.map((l) => l.blockNumber));
+        events = ours.flatMap((l) => toActivities(l, times.get(l.blockNumber)!));
+        await activityStore.put(events);
+      } catch (e) {
+        // Same as a failed window: keep the cursor, back off, retry this range.
+        console.warn(`[activity] processing ${cursor}-${next - 1} failed: ${(e as Error).message?.slice(0, 160)}`);
+        if (++failures >= 5) break;
+        await sleep(1000 * failures);
+        continue;
       }
-      const ours = logs.filter((l) => vaults.has(l.address.toLowerCase()));
-      const times = await blockTimes(ours.map((l) => l.blockNumber));
-      const events = ours.flatMap((l) => toActivities(l, times.get(l.blockNumber)!));
-      await activityStore.put(events);
       indexed += events.length;
       cursor = next;
       if (++rounds % 10 === 0 || events.length) {

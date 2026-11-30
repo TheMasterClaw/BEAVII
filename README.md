@@ -177,6 +177,41 @@ Each verification makes one `users/me` call, so check your X API plan's limits.
 | `GET /api/verify-x/status/:address` | Public: the X handle linked to a wallet |
 | `POST /api/verify-x/unlink` `{address, issuedAt, signature}` | Deletes the wallet's link |
 
+### Discovery: activity, leaderboard, manager profiles, stock pages
+
+- **Activity feed** on every ITF page, on each manager's profile and as *Your activity* on the portfolio: buys,
+  redemptions, rebalances, weight and fee changes, decoded from vault events. After any wallet transaction confirms,
+  the browser posts its hash to `POST /api/activity`; the server reads the receipt from the chain and keeps only logs
+  from verified vaults, so a client can't forge activity. Agent-gateway trades are recorded the same way, server-side.
+- **Leaderboard** (`/dashboard/etfs?tab=leaderboard`): ITFs ranked by 7- or 30-day NAV return, AUM, or fees earned.
+- **Manager profiles** (`/dashboard/managers/<address>`): the manager's verified X account, the ITFs they run,
+  totals, and activity across their funds. Manager names across the app show `@handle` once a wallet is verified.
+- **Stock pages** (`/dashboard/stocks/<symbol>`): onchain price, the underlying's price history (Yahoo, × the token
+  multiplier), which ITFs hold the stock, and *Launch an ITF with …* (prefills the create form).
+- **Manager console**: weight presets (equal, price-weighted, current mix), a rebalance preview showing the trades a
+  rebalance would make (with unsaved edits), and cumulative fee earnings by type.
+
+Storage uses the same backend as NAV history. With Supabase, apply
+`supabase/migrations/20261130010000_etf_activity.sql` (and `20261130000000_rate_limits.sql` for shared rate limits).
+Then backfill past activity once:
+
+```bash
+bun scripts/backfill-activity.ts               # resumable; --minutes 5 to stop early
+```
+
+The public RPC returns 200 blocks per `eth_getLogs` and Base Sepolia makes 5 blocks a second, so the backfill walks
+~2,200 calls per day of history (about 4 minutes per day at the default 10–15 calls/s). With a private RPC set
+`BASE_SEPOLIA_RPC_URL` and `ACTIVITY_LOG_RANGE=2000` (or more) to go much faster. Activity sent outside the app (direct
+contract calls) appears after the next backfill run.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/activity?etf=&actor=&kind=&limit=` | Activity, newest first. `kind=fee` (with `etf`) returns fee records |
+| `POST /api/activity` `{tx}` | Record what a confirmed transaction did to any ITF (public, rate-limited) |
+| `GET /api/managers?address=…` | Verified X handles for up to 50 wallets |
+| `GET /api/managers/:address` | A manager's profile: X account, ITFs, totals |
+| `GET /api/stocks/:symbol?range=1mo\|3mo\|1y` | One stock: onchain price, underlying history, holders |
+
 ### Connect your own agent (Hermes, OpenClaw, Grok bots, ...)
 
 Users connect their own AI agents at **`/dashboard/agents`**. Every agent gets **its own account**: a wallet owned by

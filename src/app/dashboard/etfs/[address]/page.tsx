@@ -23,6 +23,7 @@ import { useListedStocks } from '@/hooks/use-listed-stocks';
 import { looksLikeAddress, useImportedAssets } from '@/hooks/use-imported-assets';
 import { ActivityFeed } from '@/components/activity/activity-feed';
 import { ManagerName } from '@/components/social/manager-name';
+import { FeeEarnings, PRESETS, RebalancePreview, presetWeights } from '@/components/etf/manager-tools';
 
 const usd = (n: number | null | undefined, max = 2) =>
   n == null ? '—' : n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: max });
@@ -353,6 +354,8 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
   const bps = (s: string) => Math.round(Number(s || 0) * 100);
   const totalBps = Object.values(weights).reduce((a, w) => a + bps(w), 0);
   const changed = etf.holdings.some((h) => bps(weights[h.token] ?? '0') !== h.targetWeightBps);
+  const useDraft = changed && totalBps === 10_000;
+  const previewTargets = Object.fromEntries(etf.holdings.map((h) => [h.token, useDraft ? bps(weights[h.token] ?? '0') : h.targetWeightBps]));
   const drift = Math.max(0, ...etf.holdings.map((h) => Math.abs(h.actualWeightBps - h.targetWeightBps)));
   const listed = useListedStocks();
   const imports = useImportedAssets();
@@ -403,9 +406,25 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
           {busy === 'Collect fees' ? 'Collecting…' : 'Collect accrued fees'}
         </Button>
 
+        <div className="space-y-3">
+          <h3 className="font-semibold">Earnings over time</h3>
+          <FeeEarnings etf={etf.address} earnedOnchainUsd={etf.managerFeesUsd} />
+        </div>
+
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-3">
             <h3 className="font-semibold">Weights &amp; rebalancing</h3>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-muted-foreground">Presets:</span>
+              {PRESETS.map((p) => {
+                const next = presetWeights(p.id, etf.holdings);
+                return (
+                  <Button key={p.id} type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" title={p.hint} disabled={!next || !!busy} onClick={() => next && setWeights(next)}>
+                    {p.label}
+                  </Button>
+                );
+              })}
+            </div>
             <div className="divide-y rounded-md border">
               {etf.holdings.map((h) => (
                 <div key={h.token} className="flex items-center gap-3 px-3 py-2 text-sm">
@@ -523,6 +542,14 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
               <p className="mt-1 text-xs text-muted-foreground">Pausing stops deposits, cash redemptions and rebalancing. Holders can still redeem in kind.</p>
             </div>
           </div>
+        </div>
+
+        <div className="space-y-3 border-t pt-6">
+          <h3 className="font-semibold">Rebalance preview</h3>
+          {changed && totalBps !== 10_000 && (
+            <p className="text-xs text-destructive">Your edits add up to {(totalBps / 100).toFixed(2)}%, so this shows the saved weights. Make them total 100% to preview them.</p>
+          )}
+          <RebalancePreview holdings={etf.holdings} targetBps={previewTargets} draft={useDraft} />
         </div>
       </CardContent>
     </Card>
