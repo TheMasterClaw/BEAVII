@@ -7,10 +7,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { baseSepolia } from '@reown/appkit/networks';
 import { REOWN_NETWORKS, REOWN_PROJECT_ID, wagmiAdapter, wagmiConfig } from '@/config/reown';
 
+// Server render only (the browser uses its own origin). Vercel exposes the project's production host to Next.js
+// builds; the literal is the current production URL. (baevii.vercel.app is an unrelated old site.)
+const PRODUCTION_ORIGIN = process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}`
+  : 'https://beavii-lyart.vercel.app';
+
 const metadata = {
   name: 'BEAVII',
   description: 'Create and manage tokenized-stock ITFs on Base',
-  url: typeof window !== 'undefined' ? window.location.origin : 'https://baevii.vercel.app',
+  url: typeof window !== 'undefined' ? window.location.origin : PRODUCTION_ORIGIN,
   icons: [typeof window !== 'undefined' ? `${window.location.origin}/baevii-logo.png` : '/baevii-logo.png'],
 };
 
