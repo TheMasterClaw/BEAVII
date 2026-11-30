@@ -57,6 +57,10 @@ interface Deployment {
   vault?: { address: string; name: string; symbol: string };
   exchange?: { address: string };
   factory?: { address: string; implementation?: string };
+  /** Bounded front door to exchange.setPrices (scripts/deploy-guards.mjs). When set, the agent key prices through it. */
+  priceGuard?: { address: string };
+  /** Capped faucet that holds MINT_ROLE instead of the agent key (scripts/deploy-guards.mjs). */
+  faucet?: { address: string };
   basket?: { symbol: string; address: string; weight: number }[];
   deployedAt?: string;
 }
@@ -67,6 +71,8 @@ export const IS_DEPLOYED = Boolean(DEPLOYMENT.vault?.address && DEPLOYMENT.cashT
 export const HAS_EXCHANGE = Boolean(DEPLOYMENT.exchange?.address && DEPLOYMENT.cashToken?.address);
 export const EXCHANGE_ADDRESS = DEPLOYMENT.exchange?.address ?? '';
 export const FACTORY_ADDRESS = DEPLOYMENT.factory?.address ?? '';
+export const PRICE_GUARD_ADDRESS = DEPLOYMENT.priceGuard?.address ?? '';
+export const FAUCET_ADDRESS = DEPLOYMENT.faucet?.address ?? '';
 export const STOCKS: TestStock[] = DEPLOYMENT.stocks;
 export const CASH_TOKEN = DEPLOYMENT.cashToken ?? { symbol: 'tUSDC', name: 'Test USD Coin', decimals: 6, address: '' };
 export const STOCK_VAULT = DEPLOYMENT.vault ?? { address: '', name: 'BEAVII Magnificent 7', symbol: 'bMAG7' };

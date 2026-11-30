@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { FundCover } from '@/components/FundCover';
 import { Plus, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { bpsToPct, type EtfSummary } from '@/lib/etf';
+import { bpsToPct, hasInvestors, type EtfSummary } from '@/lib/etf';
 import { useInjectedWallet } from '@/hooks/use-injected-wallet';
+import { NavSparkline, useNavHistoryBatched } from '@/components/charts/sparkline';
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n >= 1000 ? 0 : 2 });
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -45,6 +46,7 @@ export default function EtfDirectoryPage() {
      
   }, [tab, account]);
 
+  const history = useNavHistoryBatched((etfs ?? []).map((e) => e.address), 30);
   const mine = tab === 'mine';
   const totalEarned = (etfs ?? []).reduce((a, e) => a + e.managerFeesUsd, 0);
   const totalAum = (etfs ?? []).reduce((a, e) => a + e.totalValueUsd, 0);
@@ -53,7 +55,7 @@ export default function EtfDirectoryPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">ITFs</h1>
+          <h1 className="text-5xl leading-[0.95] sm:text-6xl">ITFs</h1>
           <p className="mt-1 text-muted-foreground">Stock baskets built and managed by the community on Base Sepolia.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -101,35 +103,38 @@ export default function EtfDirectoryPage() {
           cta
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
           {(etfs ?? []).map((e) => (
-            <Link key={e.address} href={`/dashboard/etfs/${e.address}`} className="group">
-              <Card className="h-full transition-colors group-hover:border-primary/50">
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <CardTitle className="truncate text-lg">{e.name}</CardTitle>
-                      <CardDescription className="font-mono">{e.symbol}</CardDescription>
-                    </div>
-                    {account && e.manager.toLowerCase() === account && <Badge>Manager</Badge>}
-                  </div>
-                  {e.description && <p className="line-clamp-2 text-sm text-muted-foreground">{e.description}</p>}
-                </CardHeader>
-                <CardContent>
-                  <dl className="grid grid-cols-2 gap-3 text-sm">
-                    <Kv k="AUM" v={usd(e.totalValueUsd)} />
-                    <Kv k="NAV / share" v={usd(e.navPerShare)} />
-                    <Kv k="Mgmt fee" v={`${bpsToPct(e.fees.managementFeeBps)}/yr`} />
-                    <Kv k="Entry · exit" v={`${bpsToPct(e.fees.entryFeeBps)} · ${bpsToPct(e.fees.exitFeeBps)}`} />
-                    <Kv k="Stocks" v={String(e.assetCount)} />
-                    <Kv k="Manager earned" v={usd(e.managerFeesUsd)} />
-                  </dl>
-                  <p className="mt-3 text-xs text-muted-foreground">Managed by {short(e.manager)}</p>
-                </CardContent>
-              </Card>
-            </Link>
+            <li key={e.address}>
+              <Link href={`/dashboard/etfs/${e.address}`} className="group block">
+                <FundCover
+                  address={e.address}
+                  label={account && e.manager.toLowerCase() === account ? 'You manage this' : undefined}
+                  sizes="(min-width: 1280px) 30vw, (min-width: 640px) 45vw, 100vw"
+                  className="transition-transform duration-500 group-hover:scale-[1.01]"
+                />
+                <div className="mt-4 flex items-baseline justify-between gap-3">
+                  <span className="truncate font-display text-3xl leading-tight group-hover:text-brand">{e.name}</span>
+                  <span className="shrink-0 font-mono text-xs text-muted-foreground">{e.symbol}</span>
+                </div>
+                {e.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{e.description}</p>}
+                <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-foreground/15 pt-3 text-sm">
+                  <Kv k="AUM" v={usd(e.totalValueUsd)} />
+                  <Kv k="NAV" v={hasInvestors(e.totalShares) ? usd(e.navPerShare) : '—'} />
+                  <Kv k="Fee / yr" v={bpsToPct(e.fees.managementFeeBps)} />
+                  <Kv k="Entry · exit" v={`${bpsToPct(e.fees.entryFeeBps)} · ${bpsToPct(e.fees.exitFeeBps)}`} />
+                  <Kv k="Stocks" v={String(e.assetCount)} />
+                  <Kv k="Mgr earned" v={usd(e.managerFeesUsd)} />
+                </dl>
+                <div className="mt-3 flex min-h-8 items-center justify-between gap-3 border-t border-foreground/15 pt-3">
+                  <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-muted-foreground">NAV · 30 days</span>
+                  <NavSparkline points={history?.[e.address.toLowerCase()]} days={30} />
+                </div>
+                <p className="mt-3 font-mono text-[11px] text-muted-foreground">Managed by {short(e.manager)}</p>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

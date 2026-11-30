@@ -14,13 +14,12 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { NextRequest } from 'next/server';
 import { ethers } from 'ethers';
-import { CASH_TOKEN, HAS_EXCHANGE, findStock } from '@/config/base-sepolia';
+import { CASH_TOKEN, findStock } from '@/config/base-sepolia';
 import { GET as getStocksRoute } from '@/app/api/stocks/route';
-import { syncPrices } from '@/lib/stock-agent';
-import { B20_ABI, STOCK_VAULT_ABI, getBaseSepoliaProvider, multicall } from '@/lib/stock-vault';
+import { B20_ABI, STOCK_VAULT_ABI, getBaseSepoliaProvider, multicall, quoteMinCashOut, quoteMinShares } from '@/lib/stock-vault';
 import { FACTORY_DEPLOYED, getEtfFactory, getEtfVault, isFactoryEtf, listEtfs, readEtfDetail } from '@/lib/etf';
 import { agentStore, publicRecord, type AgentRecord } from '@/lib/agent-accounts/store';
-import { agentWallet, ensureGas, withAgentLock } from '@/lib/agent-accounts/wallet';
+import { agentWallet, ensureGas, ethWithdrawReserve, withAgentLock } from '@/lib/agent-accounts/wallet';
 
 // ---------------------------------------------------------------- keys
 
@@ -88,11 +87,11 @@ const toCash = (usd: number) => ethers.parseUnits(usd.toFixed(CASH_DEC), CASH_DE
 const fromCash = (v: bigint) => Number(ethers.formatUnits(v, CASH_DEC));
 
 const REVERTS: Record<string, string> = {
-  StalePrice: 'a stock price is out of date: call sync_prices, then retry',
+  StalePrice: 'a stock price is out of date: the protocol agent refreshes prices on its schedule, retry later',
   NotAgent: 'this agent is not authorized on that ETF: the ETF manager must allow it in /dashboard/agents',
   OwnableUnauthorizedAccount: 'only the ETF manager can do this',
   EnforcedPause: 'this ETF is paused',
-  Slippage: 'cash out was below minCashOut',
+  Slippage: 'the price moved past the minimum (minCashOut, or 1% from the quoted NAV): retry',
   BadWeights: 'weights across the whole basket must total 10000 bps',
   UnknownAsset: 'a stock is not in this ETF',
   ZeroAmount: 'amount is too small',
@@ -214,18 +213,22 @@ export async function sendToOwner(ctx: AgentContext, asset: string, amount: numb
   return withAgentLock(wallet.address, async () => {
     if (asset === 'eth') {
       const bal = await getBaseSepoliaProvider().getBalance(wallet.address);
-      const reserve = ethers.parseEther('0.0001');
+      // Sponsored gas stays in the wallet: it can be spent on gas, never sent out (see ethWithdrawReserve).
+      const reserve = ethWithdrawReserve();
       const value = amount === 'all' ? bal - reserve : ethers.parseEther(String(amount));
-      if (value <= ZERO || value > bal - reserve) throw new ToolError('not enough ETH (keeps 0.0001 for gas)');
+      if (value <= ZERO || value > bal - reserve) {
+        throw new ToolError(`not enough ETH (keeps ${ethers.formatEther(reserve)} for gas)`);
+      }
       const r = await send(wallet.sendTransaction({ to: rec.owner, value }));
       return { asset: 'eth', amount: ethers.formatEther(value), to: rec.owner, txHash: r.hash };
     }
-    const gasTx = await ensureGas(wallet.address);
+    // Gas is sponsored only after the balance check, so a failing call never costs the protocol ETH.
     if (asset === 'cash') {
       const token = cash(wallet);
       const bal: bigint = await token.balanceOf(wallet.address);
       const value = amount === 'all' ? bal : toCash(amount);
       if (value <= ZERO || value > bal) throw new ToolError(`not enough ${CASH_TOKEN.symbol} (has ${fromCash(bal)})`);
+      const gasTx = await ensureGas(wallet.address);
       const r = await send(token.transfer(rec.owner, value));
       return { asset: CASH_TOKEN.symbol, amount: fromCash(value), to: rec.owner, txHash: r.hash, gasTopUp: gasTx };
     }
@@ -234,6 +237,7 @@ export async function sendToOwner(ctx: AgentContext, asset: string, amount: numb
     const bal: bigint = await vault.balanceOf(wallet.address);
     const value = amount === 'all' ? bal : ethers.parseEther(String(amount));
     if (value <= ZERO || value > bal) throw new ToolError(`not enough shares (has ${ethers.formatEther(bal)})`);
+    const gasTx = await ensureGas(wallet.address);
     const r = await send(vault.transfer(rec.owner, value));
     return { asset: etf, shares: ethers.formatEther(value), to: rec.owner, txHash: r.hash, gasTopUp: gasTx };
   });
@@ -261,8 +265,6 @@ async function readStocks() {
 
 const ETF = { type: 'string', description: 'ETF vault address (from list_etfs or get_account)' };
 const NO_ARGS = { type: 'object', properties: {}, additionalProperties: false };
-const SYNC_INTERVAL_MS = 2 * 60 * 1000;
-let lastSync = 0;
 
 export const AGENT_TOOLS: AgentTool[] = [
   {
@@ -323,18 +325,6 @@ export const AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
-    name: 'sync_prices',
-    description: 'Push fresh stock prices on-chain. Needed when a trade fails with "price is out of date". Runs at most every 2 minutes.',
-    kind: 'write',
-    inputSchema: NO_ARGS,
-    run: async () => {
-      if (!HAS_EXCHANGE) throw new ToolError('StockExchange not deployed', 503);
-      if (Date.now() - lastSync < SYNC_INTERVAL_MS) return { skipped: 'prices synced in the last 2 minutes' };
-      lastSync = Date.now();
-      return syncPrices();
-    },
-  },
-  {
     name: 'buy_etf',
     description:
       'Buy ETF shares with tUSDC at NAV. fundsFrom "agent" spends your own balance (shares stay with you). fundsFrom "owner" ' +
@@ -376,7 +366,8 @@ export const AGENT_TOOLS: AgentTool[] = [
         let shares = ZERO;
         try {
           if ((await token.allowance(me, etf)) < amount) txs.approve = (await send(token.approve(etf, ethers.MaxUint256))).hash;
-          const r = await send(vault.deposit(CASH_TOKEN.address, amount));
+          // Reverts (Slippage) if a price sync moves NAV more than 1% between this quote and the fill.
+          const r = await send(vault.depositWithMin(CASH_TOKEN.address, amount, await quoteMinShares(vault, amount, CASH_DEC)));
           txs.deposit = r.hash;
           shares = eventArg(r, etf, 'Deposited', 'shares');
         } catch (e) {
@@ -410,7 +401,7 @@ export const AGENT_TOOLS: AgentTool[] = [
         shares: { type: 'number', exclusiveMinimum: 0 },
         all: { type: 'boolean', description: 'Sell everything available (owner: up to the allowance)' },
         sharesOf: { type: 'string', enum: ['agent', 'owner'], default: 'agent' },
-        minCashOut: { type: 'number', minimum: 0, description: 'Revert if less tUSDC would come out' },
+        minCashOut: { type: 'number', minimum: 0, description: 'Revert if less tUSDC would come out (default: quoted NAV less 1%)' },
       },
       required: ['etf'],
       additionalProperties: false,
@@ -440,7 +431,8 @@ export const AGENT_TOOLS: AgentTool[] = [
         if (ofOwner) txs.pullFromOwner = (await send(vault.transferFrom(rec.owner, me, shares))).hash;
         let out = ZERO;
         try {
-          const minOut = a.minCashOut ? toCash(Number(a.minCashOut)) : ZERO;
+          // Default: the current NAV quote less 1%, so an unlucky price sync can't fill far below what was quoted.
+          const minOut = a.minCashOut ? toCash(Number(a.minCashOut)) : await quoteMinCashOut(vault, shares, CASH_DEC);
           const r = await send(vault.withdraw(shares, CASH_TOKEN.address, minOut));
           txs.withdraw = r.hash;
           out = eventArg(r, etf, 'Withdrawn', 'amountOut');

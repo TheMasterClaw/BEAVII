@@ -19,7 +19,8 @@ export async function verifyWalletRequest(action: XLinkAction, body: { address?:
   }
   const message = xLinkMessage({ action, address, issuedAt: issuedAt as string });
   if (!(await signedBy(address, message, signature))) throw new WalletAuthError('signature does not match wallet');
-  const id = createHash('sha256').update(signature.toLowerCase()).digest('hex');
+  // Replay id from the signed message, not the signature: a signature has several valid encodings (see owner-auth).
+  const id = createHash('sha256').update(message).digest('hex');
   if (!(await agentStore().claimOnce(`xsig:${id}`, Math.ceil(MAX_AGE_MS / 1000) + 120))) {
     throw new WalletAuthError('signature already used');
   }

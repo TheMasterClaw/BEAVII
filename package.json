@@ -12,6 +12,9 @@
     "build:npm": "next build --no-lint",
     "start": "bun run --bun next start",
     "lint": "bun run --bun next lint",
+    "test": "bun test ./tests/unit/",
+    "test:integration": "TEST_ENV=1 bun test ./tests/integration/",
+    "test:e2e": "bash scripts/test-e2e.sh",
     "contracts:compile": "node scripts/compile-contracts.mjs",
     "deploy:base-sepolia": "node scripts/deploy-base-sepolia.mjs",
     "setup:agent": "node scripts/setup-agent-key.mjs"
@@ -51,6 +54,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
+    "playwright-core": "^1.65.1",
     "solc": "0.8.28",
     "tailwindcss": "^4",
     "tw-animate-css": "^1.3.2",

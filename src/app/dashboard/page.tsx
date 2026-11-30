@@ -67,7 +67,7 @@ export default function PortfolioPage() {
   const header = (
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div>
-        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Portfolio</h1>
+        <h1 className="text-5xl leading-[0.95] sm:text-6xl">Portfolio</h1>
         <p className="mt-1 text-muted-foreground">Your ITF holdings and the ITFs you manage on {BASE_SEPOLIA.name}.</p>
       </div>
       {account && (
@@ -90,13 +90,12 @@ export default function PortfolioPage() {
       <div className="space-y-6">
         {header}
         <section className="relative overflow-hidden rounded-xl border bg-card">
-          <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="relative flex flex-col items-start gap-6 p-6 sm:p-10 md:flex-row md:items-center md:justify-between">
             <div className="max-w-lg">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl border bg-secondary text-primary">
+              <span className="flex h-11 w-11 items-center justify-center rounded-md border bg-secondary text-brand">
                 <Wallet className="h-5 w-5" aria-hidden="true" />
               </span>
-              <h2 className="mt-5 text-2xl font-semibold">Log in to see your portfolio</h2>
+              <h2 className="mt-5 text-4xl">Log in to see your portfolio</h2>
               <p className="mt-2 text-muted-foreground">
                 Use any wallet, or sign in with email or a social account. You can browse ITFs without logging in.
               </p>
@@ -237,7 +236,7 @@ export default function PortfolioPage() {
           </CardHeader>
           <CardContent className="grid gap-3 md:grid-cols-2">
             {data.managed.map((e) => (
-              <Link key={e.address} href={`/dashboard/etfs/${e.address}`} className="group rounded-md border p-4 transition-colors hover:border-primary/50">
+              <Link key={e.address} href={`/dashboard/etfs/${e.address}`} className="group rounded-md border p-4 transition-colors hover:border-foreground/40">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="truncate font-medium">{e.name}</div>
@@ -269,7 +268,7 @@ function HowItWorks() {
       ].map(([t, b], i) => (
         <Card key={t}>
           <CardHeader>
-            <span className="mb-2 w-fit rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary">
+            <span className="mb-2 w-fit rounded border border-brand/30 bg-brand/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-brand">
               {String(i + 1).padStart(2, '0')}
             </span>
             <CardTitle className="text-base">{t}</CardTitle>
@@ -285,7 +284,7 @@ function Step({ n, title, done, children }: { n: number; title: string; done?: b
   return (
     <div className="rounded-md border p-4 text-sm text-muted-foreground">
       <div className="mb-1 flex items-center gap-2 font-medium text-foreground">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-primary/30 bg-primary/10 font-mono text-[11px] text-primary">{done ? '✓' : n}</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-brand/30 bg-brand/10 font-mono text-[11px] text-brand">{done ? '✓' : n}</span>
         {title}
       </div>
       {children}

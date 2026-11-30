@@ -27,6 +27,14 @@ export const FACTORY_DEPLOYED = Boolean(ETF_FACTORY_ADDRESS);
 /** Limits enforced by the contracts (StockBasketVault / ETFFactory constants). */
 export const FEE_LIMITS = { managementBps: 500, entryBps: 100, exitBps: 100, timelockDays: 3, maxAssets: 20 } as const;
 
+/**
+ * False when an ITF's only shares are the 1e-9 "dead shares" locked on its first deposit (no one has invested, or
+ * everyone has redeemed). NAV per share is then leftover dust divided by a tiny supply (e.g. $29M/share on $0.03),
+ * so the UI shows "—" instead. Same threshold as the NAV history recorder.
+ */
+export const MIN_INVESTED_SHARES = 1e-6;
+export const hasInvestors = (totalShares: number) => totalShares >= MIN_INVESTED_SHARES;
+
 export interface EtfFees {
   managementFeeBps: number;
   entryFeeBps: number;

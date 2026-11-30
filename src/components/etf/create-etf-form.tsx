@@ -143,7 +143,7 @@ export function CreateETFForm() {
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2.5 text-base"><span className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary">01</span>Name your ITF</CardTitle>
+            <CardTitle className="flex items-center gap-2.5 text-base"><span className="rounded border border-brand/30 bg-brand/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-brand">01</span>Name your ITF</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-[1fr_160px]">
             <div className="space-y-1.5">
@@ -179,7 +179,7 @@ export function CreateETFForm() {
         <Card>
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div>
-              <CardTitle className="flex items-center gap-2.5 text-base"><span className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary">02</span>Pick stocks and weights</CardTitle>
+              <CardTitle className="flex items-center gap-2.5 text-base"><span className="rounded border border-brand/30 bg-brand/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-brand">02</span>Pick stocks and weights</CardTitle>
               <CardDescription>
                 Up to {FEE_LIMITS.maxAssets} stocks from {available.length} listed. Weights must total 100%.
               </CardDescription>
@@ -258,7 +258,7 @@ export function CreateETFForm() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2.5 text-base"><span className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary">03</span>Set your fees</CardTitle>
+            <CardTitle className="flex items-center gap-2.5 text-base"><span className="rounded border border-brand/30 bg-brand/10 px-1.5 py-0.5 font-mono text-[11px] font-medium text-brand">03</span>Set your fees</CardTitle>
             <CardDescription>
               Fees are paid to you as new ITF shares, so your earnings grow with the fund. You can lower fees at any time.
               Raising them waits {FEE_LIMITS.timelockDays} days so holders can leave first.

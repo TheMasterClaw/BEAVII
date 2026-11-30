@@ -3,7 +3,8 @@
  * Call these directly; never proxy to another route with the secret attached.
  */
 import { timingSafeEqual } from 'node:crypto';
-import { EXCHANGE_ADDRESS, HAS_EXCHANGE, STOCKS } from '@/config/base-sepolia';
+import { ethers } from 'ethers';
+import { EXCHANGE_ADDRESS, HAS_EXCHANGE, PRICE_GUARD_ADDRESS, STOCKS } from '@/config/base-sepolia';
 import { fetchAllStockPrices } from '@/lib/stock-prices';
 import { exchangeIface, getStockAgentSigner, getStockExchange, getStockVault, multicall, toPrice8 } from '@/lib/stock-vault';
 import { recordNavSnapshots } from '@/lib/nav-history/record';
@@ -57,7 +58,9 @@ async function syncPricesUnlocked({ force = false }: { force?: boolean } = {}) {
   if (!HAS_EXCHANGE) throw new Error('StockExchange not deployed yet');
   const { prices } = await fetchAllStockPrices(0);
   const signer = getStockAgentSigner();
-  const exchange = getStockExchange(signer);
+  // With a PriceGuard deployed, the agent key is not a price agent on the exchange any more: it prices through the
+  // guard, which skips any update more than its band (±25%/day) from the token's anchor. Same setPrices signature.
+  const priceTarget = PRICE_GUARD_ADDRESS ? new ethers.Contract(PRICE_GUARD_ADDRESS, PRICE_GUARD_ABI, signer) : getStockExchange(signer);
   const deployed = STOCKS.filter((s) => s.address && prices[s.symbol] && Number.isFinite(prices[s.symbol].price) && prices[s.symbol].price > 0);
   const state = await multicall<boolean | bigint>(
     deployed.flatMap((s) => [
@@ -83,9 +86,11 @@ async function syncPricesUnlocked({ force = false }: { force?: boolean } = {}) {
   const txs = [];
   for (let i = 0; i < rows.length; i += PRICE_BATCH) {
     const batch = rows.slice(i, i + PRICE_BATCH);
-    txs.push(await exchange.setPrices(batch.map((s) => s.address), batch.map((s) => toPrice8(prices[s.symbol].price)), { nonce: nonce++ }));
+    txs.push(await priceTarget.setPrices(batch.map((s) => s.address), batch.map((s) => toPrice8(prices[s.symbol].price)), { nonce: nonce++ }));
   }
-  await Promise.all(txs.map((t) => t.wait()));
+  const receipts = await Promise.all(txs.map((t) => t.wait()));
+  const skipped = PRICE_GUARD_ADDRESS ? guardSkips(receipts) : [];
+  if (skipped.length) console.warn(`price sync: the price guard skipped ${skipped.length} out-of-band updates`, skipped.slice(0, 20));
   const nav = rows.filter((s) => prices[s.symbol].source === 'nav').length;
   return {
     txHashes: txs.map((t) => t.hash),
@@ -94,7 +99,29 @@ async function syncPricesUnlocked({ force = false }: { force?: boolean } = {}) {
     fromNav: nav,
     fromMarket: rows.length - nav,
     heldBack: held.map((h) => h.symbol),
+    guardSkipped: skipped,
   };
+}
+
+const PRICE_GUARD_ABI = [
+  'function setPrices(address[] tokens, uint256[] prices) returns (uint256 accepted)',
+  'event PriceSkipped(address indexed token, uint256 anchor, uint256 proposed, uint8 reason)',
+];
+const guardIface = new ethers.Interface(PRICE_GUARD_ABI);
+
+/** Symbols the guard refused, from its PriceSkipped events. */
+function guardSkips(receipts: (ethers.TransactionReceipt | null)[]) {
+  const out: string[] = [];
+  for (const r of receipts) {
+    for (const log of r?.logs ?? []) {
+      if (log.address.toLowerCase() !== PRICE_GUARD_ADDRESS.toLowerCase()) continue;
+      const ev = guardIface.parseLog(log);
+      if (ev?.name !== 'PriceSkipped') continue;
+      const token = String(ev.args.token).toLowerCase();
+      out.push(STOCKS.find((s) => s.address.toLowerCase() === token)?.symbol ?? token);
+    }
+  }
+  return out;
 }
 
 /** Sync prices, then rebalance the flagship vault (the agent key must be an authorized agent on it). */

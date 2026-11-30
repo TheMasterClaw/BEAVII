@@ -91,6 +91,9 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
     uint256 public constant MAX_ENTRY_FEE_BPS = 100; // 1%
     uint256 public constant MAX_EXIT_FEE_BPS = 100; // 1%
     uint256 public constant FEE_TIMELOCK = 3 days;
+    /// @dev A queued fee change must be applied within this long after it becomes ready, or it lapses and the
+    ///      manager has to queue it again (with a fresh 3-day notice). Stops "queue now, spring it months later".
+    uint256 public constant FEE_APPLY_WINDOW = 7 days;
     /// @dev Burned on the first deposit (minted to DEAD) so the first depositor can't inflate the share price
     ///      by donating tokens and round later depositors down. 1e9 shares ~= $0.000000001.
     uint256 public constant DEAD_SHARES = 1e9;
@@ -152,6 +155,7 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
     error UnsupportedToken(address token);
     error FeeTooHigh();
     error FeesNotReady();
+    error FeesExpired();
     error BadName();
 
     modifier onlyAgent() {
@@ -248,9 +252,10 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
         }
     }
 
-    /// @notice Anyone can activate queued fees once the timelock has passed.
+    /// @notice Anyone can activate queued fees once the timelock has passed, for FEE_APPLY_WINDOW after that.
     function applyPendingFees() external {
         if (pendingFeesEta == 0 || block.timestamp < pendingFeesEta) revert FeesNotReady();
+        if (block.timestamp > pendingFeesEta + FEE_APPLY_WINDOW) revert FeesExpired();
         accrueFees();
         Fees memory next = pendingFees;
         delete pendingFees;

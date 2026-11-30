@@ -88,6 +88,7 @@ const CONTRACT_ERRORS: Record<string, string> = {
   BadWeights: 'Weights must add up to exactly 100%.',
   FeeTooHigh: 'A fee is above the limit (5%/yr management, 1% entry, 1% exit).',
   FeesNotReady: 'The fee change is still in its 3-day waiting period.',
+  FeesExpired: 'This fee change was not applied within 7 days of becoming ready and has lapsed. The manager must schedule it again.',
   UnsupportedToken: 'One of the stocks is not listed on the exchange.',
   TooManyAssets: 'An ITF can hold at most 20 stocks.',
   BadName: 'Name must be 1–64 characters and symbol 1–12 characters.',

@@ -26,8 +26,9 @@ export async function verifyOwner(p: {
   }
   const message = ownerMessage(p);
   if (!(await signedBy(p.owner, message, p.signature))) throw new OwnerAuthError('signature does not match owner');
-  // Each signed request works once.
-  const id = createHash('sha256').update(p.signature.toLowerCase()).digest('hex');
+  // Each signed request works once. Key on the signed message, not the signature bytes: one ECDSA signature has
+  // several valid encodings (v=27/28 vs 0/1, 64-byte EIP-2098), each of which would otherwise get a fresh replay id.
+  const id = createHash('sha256').update(message).digest('hex');
   if (!(await agentStore().claimOnce(`sig:${id}`, Math.ceil(MAX_AGE_MS / 1000) + 120))) throw new OwnerAuthError('signature already used');
 }
 

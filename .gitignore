@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local agent registry
 /.data/
+
+# throwaway e2e wallets and test ITF log
+/tests/.artifacts/

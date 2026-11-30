@@ -57,6 +57,22 @@ npm run setup:agent              # 1st run generates STOCK_AGENT_PRIVATE_KEY; fu
 bun run dev                      # open http://localhost:3000/dashboard/stocks
 ```
 
+**Onchain limits on the agent key** (run once, after `setup:agent`):
+
+```bash
+node scripts/deploy-guards.mjs --plan   # show the steps, send nothing
+node scripts/deploy-guards.mjs          # PriceGuard + StockFaucet, then move the agent's roles onto them
+node scripts/migrate-factory.mjs        # new vault implementation (queued fee increases lapse after 7 days)
+```
+
+After that the agent key can't set prices or mint directly. Prices go through
+[`contracts/PriceGuard.sol`](contracts/PriceGuard.sol): each token can move at most ±25% from an anchor that resets
+once a day, and out-of-band updates are skipped, not reverted. Faucet mints go through
+[`contracts/StockFaucet.sol`](contracts/StockFaucet.sol), which has a per-address cooldown and a daily cap, and sizes
+stock drips from the exchange price. A leaked agent key can then move a price at most 25% a day and mint at most
+the faucet's daily cap. For a real large move (a split), push it as the exchange owner with `exchange.setPrices`,
+then call `priceGuard.resetAnchors`. Until the guards are deployed, the app falls back to the old direct paths.
+
 The deploy script can be re-run safely: tokens use deterministic salts (`getB20Address`), and finished steps are skipped.
 See `.env.example` for `STOCK_AGENT_SECRET` / `CRON_SECRET`, which gate rebalancing and the cron.
 
@@ -135,7 +151,9 @@ agent wallet, and leaking it exposes them all. The registry (owners, key hashes,
 once in the SQL editor), or Upstash Redis via `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`. One of the two is
 required on Vercel; locally the registry falls back to `.data/agents.json`.
 On testnet, `STOCK_AGENT_PRIVATE_KEY` tops up agent gas (0.001 ETH when below 0.0003); set `AGENT_GAS_SPONSOR=off`
-to turn that off.
+to turn that off. Top-ups happen only once an action is known to be possible, stop at `AGENT_GAS_SPONSOR_FLOOR_ETH`
+(default 0.01) and `AGENT_GAS_DAILY_BUDGET_ETH` (default 0.02/day), and sponsored gas can't be withdrawn: while
+sponsorship is on, `withdraw_to_owner` for ETH leaves 0.0013 ETH in the wallet.
 
 **Tools** (all act from the agent's own wallet)
 
@@ -148,9 +166,9 @@ to turn that off.
 | `rebalance_etf` `{etf}` | Requires the ETF manager's authorization |
 | `set_etf_weights` `{etf, weights}` | Only for ETFs whose ownership the agent's wallet holds |
 | `withdraw_to_owner` `{asset: cash\|eth\|<etf>, amount\|"all"}` | Send funds back to the owner |
-| `sync_prices` | Refresh on-chain prices (at most every 2 min) when a trade reports stale prices |
 
-Reads are limited to 60/min per agent and writes to 10/min.
+Reads are limited to 60/min per agent and writes to 10/min. Agents can't trigger price syncs: letting a caller choose
+when the oracle moves enables a buy -> sync -> sell arbitrage, so prices only move on the protocol agent's schedule.
 
 **Connecting.** The dashboard shows the API key once. Agents send it as `Authorization: Bearer <key>`.
 

@@ -6,7 +6,7 @@ export function TestnetNotice() {
   return (
     <div
       role="note"
-      className="border-b border-amber-500/20 bg-amber-500/[0.07] px-4 py-2 text-center text-xs leading-relaxed text-amber-900 dark:text-amber-200/90"
+      className="border-b border-foreground/15 bg-accent px-4 py-2 text-center text-xs leading-relaxed text-accent-foreground"
     >
       <TriangleAlert className="mr-1.5 inline h-3.5 w-3.5 -translate-y-px" aria-hidden="true" />
       <strong className="font-semibold">Testnet demo.</strong> Every token here is on Base Sepolia and has no value. Test

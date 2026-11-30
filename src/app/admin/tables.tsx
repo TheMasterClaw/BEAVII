@@ -2,7 +2,7 @@
 
 import { Badge } from '@/components/ui/badge';
 import { explorerUrl } from '@/config/base-sepolia';
-import type { EtfSummary } from '@/lib/etf';
+import { hasInvestors, type EtfSummary } from '@/lib/etf';
 import type { AdminAgent, AdminUser } from '@/lib/admin/data';
 import { DataTable, type Column } from './admin-client';
 
@@ -43,7 +43,7 @@ const etfCols: Column<EtfSummary>[] = [
   ), sort: (e) => e.symbol.toLowerCase() },
   { key: 'manager', label: 'Manager', render: (e) => <Addr a={e.manager} /> },
   { key: 'aum', label: 'AUM', align: 'right', render: (e) => usd(e.totalValueUsd), sort: (e) => e.totalValueUsd },
-  { key: 'nav', label: 'NAV/share', align: 'right', render: (e) => usd(e.navPerShare), sort: (e) => e.navPerShare },
+  { key: 'nav', label: 'NAV/share', align: 'right', render: (e) => (hasInvestors(e.totalShares) ? usd(e.navPerShare) : '—'), sort: (e) => (hasInvestors(e.totalShares) ? e.navPerShare : -1) },
   { key: 'assets', label: 'Assets', align: 'right', render: (e) => e.assetCount, sort: (e) => e.assetCount },
   { key: 'mfee', label: 'Mgmt fee', align: 'right', render: (e) => `${(e.fees.managementFeeBps / 100).toFixed(2)}%`, sort: (e) => e.fees.managementFeeBps },
   { key: 'mgr', label: 'Manager fees', align: 'right', render: (e) => usd(e.managerFeesUsd), sort: (e) => e.managerFeesUsd },

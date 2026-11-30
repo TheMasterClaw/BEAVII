@@ -9,6 +9,8 @@
 //   - flagship vault.setAgentAuthorization(agent, true) -> rebalance
 //   - ETFFactory.setDefaultAgent(agent)                 -> agent on ETFs created from now on
 //   - MINT_ROLE on tUSDC and every stock token          -> /api/stocks/faucet
+// Once scripts/deploy-guards.mjs has run, the exchange-agent and MINT_ROLE grants are skipped: the agent prices
+// through the PriceGuard and the StockFaucet mints.
 // The agent does NOT get exchange/factory ownership, token admin, or vault ownership (so `set-weights` on the
 // flagship stays with the deployer). Re-runnable: grants that already exist are skipped.
 //
@@ -71,7 +73,8 @@ async function send(label, txPromise) {
 
 const agentAbi = ['function authorizedAgents(address) view returns (bool)', 'function setAgentAuthorization(address agent, bool authorized)'];
 const exchange = new ethers.Contract(exchangeAddr, agentAbi, deployer);
-if (!(await exchange.authorizedAgents(agent))) await send('exchange agent', exchange.setAgentAuthorization(agent, true));
+if (state.priceGuard?.address) console.log('  = exchange agent: skipped, prices go through the PriceGuard (scripts/deploy-guards.mjs)');
+else if (!(await exchange.authorizedAgents(agent))) await send('exchange agent', exchange.setAgentAuthorization(agent, true));
 else console.log('  = exchange agent');
 
 if (vaultAddr) {
@@ -84,7 +87,8 @@ const factory = new ethers.Contract(factoryAddr, ['function defaultAgent() view 
 if ((await factory.defaultAgent()).toLowerCase() !== agent.toLowerCase()) await send('factory default agent', factory.setDefaultAgent(agent));
 else console.log('  = factory default agent');
 
-if (!NO_MINT) {
+if (state.faucet?.address && !NO_MINT) console.log('  = MINT_ROLE: skipped, the StockFaucet mints (scripts/deploy-guards.mjs)');
+if (!NO_MINT && !state.faucet?.address) {
   const tokens = [state.cashToken, ...(state.stocks ?? [])].filter((t) => t?.address);
   const roleAbi = ['function hasRole(bytes32 role, address account) view returns (bool)', 'function grantRole(bytes32 role, address account)'];
   const missing = [];

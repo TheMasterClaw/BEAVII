@@ -70,6 +70,38 @@ export function getStockAgentSigner() {
 /** USD (8-decimal, Chainlink convention) from a float NAV. */
 export const toPrice8 = (usd: number) => ethers.parseUnits(usd.toFixed(8), 8);
 
+// ---------------------------------------------------------------- slippage quotes
+
+/**
+ * Default tolerance for buys and cash redemptions. A price sync landing between the quote and the transaction moves
+ * NAV; past this the transaction reverts instead of filling at a price the user never saw.
+ */
+export const DEFAULT_SLIPPAGE_BPS = 100; // 1%
+const BPS = BigInt(10_000);
+const E18 = BigInt(10) ** BigInt(18);
+
+async function navAndFees(vault: ethers.Contract) {
+  const [nav, fees] = await Promise.all([vault.getNetAssetValue() as Promise<bigint>, vault.fees()]);
+  return { nav, entryBps: BigInt(fees.entryFeeBps), exitBps: BigInt(fees.exitFeeBps) };
+}
+
+/** minSharesOut for depositWithMin(cash): shares at the current onchain NAV, less the entry fee and the tolerance. */
+export async function quoteMinShares(vault: ethers.Contract, cashAmount: bigint, cashDecimals: number, slippageBps = DEFAULT_SLIPPAGE_BPS) {
+  const { nav, entryBps } = await navAndFees(vault);
+  if (nav === BigInt(0)) return BigInt(0);
+  const usd = cashAmount * BigInt(10) ** BigInt(18 - cashDecimals);
+  const net = (((usd * E18) / nav) * (BPS - entryBps)) / BPS;
+  return (net * (BPS - BigInt(slippageBps))) / BPS;
+}
+
+/** minAmountOut for withdraw(shares, cash): cash at the current onchain NAV, less the exit fee and the tolerance. */
+export async function quoteMinCashOut(vault: ethers.Contract, shares: bigint, cashDecimals: number, slippageBps = DEFAULT_SLIPPAGE_BPS) {
+  const { nav, exitBps } = await navAndFees(vault);
+  const usd = (((shares * (BPS - exitBps)) / BPS) * nav) / E18;
+  const cash = usd / BigInt(10) ** BigInt(18 - cashDecimals);
+  return (cash * (BPS - BigInt(slippageBps))) / BPS;
+}
+
 // ---------------------------------------------------------------- shared StockExchange (price feed + issuer)
 
 export const STOCK_EXCHANGE_ABI = [

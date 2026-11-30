@@ -55,14 +55,14 @@ export function ImprovedSidebarNav({ items = defaultItems, className, isCollapse
                   className={cn(
                     'relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors md:py-2',
                     isActive
-                      ? 'bg-accent text-accent-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary'
+                      ? 'bg-secondary text-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-brand'
                       : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
                     isCollapsed && 'justify-center'
                   )}
                   aria-current={isActive ? 'page' : undefined}
                   title={isCollapsed ? item.title : item.description}
                 >
-                  <Icon className={cn('h-[18px] w-[18px] shrink-0', isActive ? 'text-primary' : '')} aria-hidden="true" />
+                  <Icon className={cn('h-[18px] w-[18px] shrink-0', isActive ? 'text-brand' : '')} aria-hidden="true" />
                   {!isCollapsed && <span>{item.title}</span>}
                 </Link>
               </TransitionWrapper>
@@ -73,10 +73,10 @@ export function ImprovedSidebarNav({ items = defaultItems, className, isCollapse
 
       {!isCollapsed && (
         <div className="mt-auto pt-6">
-          <div className="rounded-lg border bg-card p-3">
+          <div className="border-t border-foreground/15 px-3 pt-4">
             <p className="eyebrow">Network</p>
             <div className="mt-2 flex items-center gap-2 text-sm">
-              <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_6px_var(--primary)]" aria-hidden="true" />
+              <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
               <span className="font-medium">{BASE_SEPOLIA.name}</span>
             </div>
             <p className="mt-1 font-mono text-[11px] text-muted-foreground">chain {BASE_SEPOLIA.chainId}</p>

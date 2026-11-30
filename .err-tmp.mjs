@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/chromium' });
+const p = await b.newPage();
+let n = 0;
+p.on('pageerror', (e) => { n++; console.log('PAGEERROR', e.message.slice(0, 200)); });
+p.on('response', (r) => r.status() >= 400 && console.log('HTTP', r.status(), r.url().slice(0, 120)));
+await p.goto(process.argv[2], { waitUntil: 'load', timeout: 90000 });
+await p.waitForTimeout(4000);
+console.log('errors:', n, 'title:', await p.title());
+await b.close();

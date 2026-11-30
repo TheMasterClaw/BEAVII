@@ -11,8 +11,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { CASH_TOKEN, STOCKS, explorerUrl } from '@/config/base-sepolia';
-import { B20_ABI, STOCK_VAULT_ABI } from '@/lib/stock-vault';
-import { FEE_LIMITS, bpsToPct, type EtfDetail } from '@/lib/etf';
+import { B20_ABI, STOCK_VAULT_ABI, quoteMinCashOut, quoteMinShares } from '@/lib/stock-vault';
+import { FEE_LIMITS, bpsToPct, hasInvestors, type EtfDetail } from '@/lib/etf';
+import { formatAge } from '@/lib/utils';
 import { txErrorMessage, useInjectedWallet } from '@/hooks/use-injected-wallet';
 import { NavHistoryCard } from '@/components/charts/nav-history';
 import { HoldingsAllocation } from '@/components/charts/holdings-allocation';
@@ -92,13 +93,20 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
       const amount = ethers.parseUnits(depositAmt, CASH_TOKEN.decimals);
       const cash = new ethers.Contract(CASH_TOKEN.address, B20_ABI, signer);
       if ((await cash.allowance(account, address)) < amount) await (await cash.approve(address, amount)).wait();
-      return send((v) => v.deposit(CASH_TOKEN.address, amount));
+      // Quote at the onchain NAV right before sending: if a price sync moves it more than 1%, the buy reverts.
+      return send(async (v) => v.depositWithMin(CASH_TOKEN.address, amount, await quoteMinShares(v, amount, CASH_TOKEN.decimals)));
     });
 
   const redeem = () =>
     run('Redeem', async () => {
       const kind = inKind || Boolean(etf?.paused);
-      const hash = await send((v) => v.withdraw(ethers.parseEther(redeemAmt), kind ? ethers.ZeroAddress : CASH_TOKEN.address, 0));
+      const shares = ethers.parseEther(redeemAmt);
+      // In kind is a pro-rata transfer with no pricing, so only cash redemptions need a minimum.
+      const hash = await send(async (v) =>
+        kind
+          ? v.withdraw(shares, ethers.ZeroAddress, 0)
+          : v.withdraw(shares, CASH_TOKEN.address, await quoteMinCashOut(v, shares, CASH_TOKEN.decimals)),
+      );
       setRedeemAmt('');
       return hash;
     });
@@ -132,7 +140,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
             ← All ITFs
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <h1 className="break-words font-display text-3xl font-semibold tracking-tight sm:text-4xl">{etf.name}</h1>
+            <h1 className="break-words text-5xl leading-[0.95] sm:text-6xl">{etf.name}</h1>
             <Badge variant="outline" className="font-mono">{etf.symbol}</Badge>
             {me?.isManager && <Badge>You manage this</Badge>}
             {etf.paused && <Badge variant="destructive">Paused</Badge>}
@@ -176,7 +184,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Assets under management" value={usd(etf.totalValueUsd)} />
-        <Stat label={`NAV per ${etf.symbol}`} value={usd(etf.navPerShare, 4)} />
+        <Stat label={`NAV per ${etf.symbol}`} value={hasInvestors(etf.totalShares) ? usd(etf.navPerShare, 4) : '— no investors yet'} />
         <Stat
           label="Fees"
           value={`${bpsToPct(etf.fees.managementFeeBps)}/yr`}
@@ -259,7 +267,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
           <div>
             <CardTitle>Holdings</CardTitle>
             <CardDescription>
-              Prices are {stalest ? `${Math.round(stalest / 60)} min` : '—'} old · last rebalance{' '}
+              Prices are {stalest ? formatAge(stalest) : '—'} old · last rebalance{' '}
               {etf.lastRebalance ? new Date(etf.lastRebalance * 1000).toLocaleString() : 'never'}
             </CardDescription>
           </div>

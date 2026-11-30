@@ -8,7 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { BASE_SEPOLIA_CHAIN_ID, explorerUrl } from '@/config/base-sepolia';
+import { formatAge } from '@/lib/utils';
 import { useInjectedWallet } from '@/hooks/use-injected-wallet';
+import { NavHistoryCard } from '@/components/charts/nav-history';
+import { WeightDrift } from '@/components/charts/weight-drift';
 
 interface StockRow {
   symbol: string;
@@ -141,7 +144,7 @@ export default function TokenizedStocksPage() {
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Tokenized Stocks</h1>
+            <h1 className="text-5xl leading-[0.95] sm:text-6xl">Tokenized Stocks</h1>
             <Badge variant="outline">Base Sepolia · {BASE_SEPOLIA_CHAIN_ID}</Badge>
           </div>
           <p className="text-muted-foreground mt-1 max-w-2xl">
@@ -250,6 +253,28 @@ export default function TokenizedStocksPage() {
       )}
 
       {data?.vault && (
+        <div className="grid gap-4 lg:grid-cols-5">
+          <div className="lg:col-span-3">
+            <NavHistoryCard address={data.vault.address} symbol={data.vault.symbol} />
+          </div>
+          {basket.some((s) => s.vaultValueUsd > 0) && (
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-base">Drift from target</CardTitle>
+                <CardDescription>Each stock&apos;s share of the basket now vs its target weight. Rebalancing brings these back to zero.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <WeightDrift
+                  label={`${data.vault.symbol} holdings: current weight minus target weight`}
+                  rows={basket.map((s) => ({ id: s.address || s.symbol, label: s.testSymbol, valueUsd: s.vaultValueUsd, targetBps: s.targetWeightBps }))}
+                />
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {data?.vault && (
         <Card>
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div>
@@ -257,7 +282,7 @@ export default function TokenizedStocksPage() {
               <CardDescription>
                 Vault{' '}
                 <a className="underline font-mono" href={explorerUrl(data.vault.address)} target="_blank" rel="noreferrer">{short(data.vault.address)}</a>
-                {' · '}onchain prices are {stalest ? `${Math.round(stalest / 60)} min` : '—'} old (the protocol agent syncs them on a schedule)
+                {' · '}onchain prices are {stalest ? formatAge(stalest) : '—'} old (the protocol agent syncs them on a schedule)
               </CardDescription>
             </div>
           </CardHeader>

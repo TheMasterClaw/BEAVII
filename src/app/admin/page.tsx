@@ -55,7 +55,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <div className="space-y-10">
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Platform admin</h1>
+          <h1 className="text-5xl leading-[0.95] sm:text-6xl">Platform admin</h1>
           <p className={`mt-1 flex items-center gap-1.5 text-sm ${W.cls}`}>
             <W.icon className="h-4 w-4" />
             {worst === 'ok' ? 'All systems healthy' : `${s.health.filter((c) => c.status !== 'ok').length} check(s) need attention`}

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import "./animations.css";
 import "./modern-card.css";
@@ -23,15 +23,15 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7f8fa' },
-    { media: '(prefers-color-scheme: dark)', color: '#0b0d12' },
+    { media: '(prefers-color-scheme: light)', color: '#f4efe6' },
+    { media: '(prefers-color-scheme: dark)', color: '#14110e' },
   ],
 };
 
-// Fonts are self-hosted by next/font. Inter backs font-sans (body), Space Grotesk backs
-// font-display (headings) and JetBrains Mono backs font-mono (tickers, numbers, labels).
-const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], display: 'swap', variable: '--font-space-grotesk' });
+// Fonts are self-hosted by next/font. "The Beaver Ledger": Instrument Serif for display headlines
+// (font-display), Geist for UI and body (font-sans), JetBrains Mono for prices, tickers and labels (font-mono).
+const geist = Geist({ subsets: ['latin'], display: 'swap', variable: '--font-geist' });
+const instrumentSerif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], display: 'swap', variable: '--font-instrument-serif' });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], display: 'swap', variable: '--font-jetbrains-mono' });
 
 export default function RootLayout({
@@ -40,7 +40,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${geist.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
         {/* Apply the saved/system theme before first paint to avoid a white flash.
             Mirrors the logic in SidebarProvider. */}

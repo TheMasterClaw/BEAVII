@@ -15,7 +15,7 @@ export default function NetworkPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Network &amp; Contracts</h1>
+        <h1 className="text-5xl leading-[0.95] sm:text-6xl">Network &amp; Contracts</h1>
         <p className="mt-1 text-muted-foreground">Where BEAVII runs and the contracts behind it. Account settings live in your wallet&apos;s login menu.</p>
       </div>
 

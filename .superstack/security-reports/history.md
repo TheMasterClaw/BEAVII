@@ -21,3 +21,17 @@
 - Not yet verified: that prod STOCK_AGENT_PRIVATE_KEY is 0x3177…CD6d (sensitive vars can't be read back); confirm from the first cron sync tx sender.
 - New surface to audit: AGENT_WALLET_SEED (src/lib/agent-accounts derives every agent wallet from it), the Supabase/Postgres secrets, and /api/agents/v1.
 - Vercel prod env overwritten (user-approved) with the local STOCK_AGENT_PRIVATE_KEY (0x3177…CD6d), STOCK_AGENT_SECRET, CRON_SECRET; AGENT_WALLET_SEED and CMC_API_KEY untouched. Production redeployed (beavii-5v8cglmri). Prod signer = verified agent key by construction; first cron sync will confirm on-chain.
+
+## 2026-11-29 — BEAVII
+- Mode: Comprehensive
+- Findings: 10 new (C: 0, H: 2, M: 1, L: 3, I: 4)
+- New: 10 (N-01..N-10) | Resolved since last: 7 (F-01, F-05 new ETFs, F-07, F-10, F-11 original routes, F-12, F-16) | Persistent: F-02 partial, F-03 contract side, F-04, F-06, F-08, F-09, F-13
+- Regressions: F-03 reopened via agent tool sync_prices (N-01); F-11 class back in the new agent routes (N-05)
+- Confidence gate: 2/10
+
+### 2026-11-29 remediation (same day, uncommitted)
+- N-01 fixed (in working tree, by a parallel session): sync_prices removed from AGENT_TOOLS; StalePrice message no longer points agents at it.
+- N-02 mostly fixed (parallel session): ensureGas after balance checks in sendToOwner; sponsor floor 0.01 ETH; daily budget 0.02 ETH (per instance); ETH withdraw reserve = MIN_GAS + TOP_UP so sponsored gas can't be cashed out. Still open: the top-up tx runs outside withAgentSigner (nonce race with price sync/faucet).
+- N-03 fixed: replay id = sha256(signed message) in owner-auth.ts and x-verification/wallet-auth.ts. Verified: original signature accepted; EIP-2098 and v=0/1 re-encodings refused ("signature already used").
+- N-02 closed: ensureGas top-up now runs inside withAgentSigner (no nonce race with price sync/faucet); floor checked inside the queue; cooldown + budget rolled back when nothing was broadcast.
+- Regression tests: tests/unit/auth.test.ts (re-encoded signature replays refused, owner + X link), tests/unit/gas-sponsor.test.ts (queue, floor, rollback, cooldown, daily budget, withdraw reserve), tests/unit/logic.test.ts (sync_prices must not be an agent tool). `TEST_NO_ENV=1 bun test tests/unit`: 62 pass, 0 fail.

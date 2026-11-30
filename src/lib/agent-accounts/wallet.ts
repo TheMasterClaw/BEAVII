@@ -6,6 +6,7 @@
 import { createHmac } from 'node:crypto';
 import { ethers } from 'ethers';
 import { getBaseSepoliaProvider, getStockAgentSigner } from '@/lib/stock-vault';
+import { withAgentSigner } from '@/lib/stock-agent';
 
 function seed() {
   const s = process.env.AGENT_WALLET_SEED ?? '';
@@ -36,23 +37,63 @@ const TOP_UP = ethers.parseEther(process.env.AGENT_GAS_TOPUP_ETH || '0.001');
 const TOPUP_COOLDOWN_MS = 10 * 60 * 1000;
 const lastTopUp = new Map<string, number>();
 
+// The sponsor is the protocol agent key, which also pushes prices. If it runs dry, prices go stale and every ETF's
+// cash deposits/redemptions stop, so sponsorship never spends below SPONSOR_FLOOR and is capped per day.
+const SPONSOR_FLOOR = ethers.parseEther(process.env.AGENT_GAS_SPONSOR_FLOOR_ETH || '0.01');
+const DAILY_BUDGET = ethers.parseEther(process.env.AGENT_GAS_DAILY_BUDGET_ETH || '0.02');
+const DAY_MS = 24 * 60 * 60 * 1000;
+let budgetDay = 0;
+let spentToday = BigInt(0);
+
+export const gasSponsored = () => process.env.AGENT_GAS_SPONSOR !== 'off';
+
 /**
- * Make sure the agent wallet can pay gas. On testnet the protocol key tops it up (at most once per 10 min);
- * set AGENT_GAS_SPONSOR=off to require owners to send ETH themselves.
+ * ETH an agent wallet must keep when withdrawing ETH to its owner. With sponsorship on, the wallet keeps a full
+ * top-up, so sponsored gas can't be withdrawn and then re-sponsored (the gas-drain loop); it can only be spent on gas.
+ */
+export const ethWithdrawReserve = () => (gasSponsored() ? MIN_GAS + TOP_UP : ethers.parseEther('0.0001'));
+
+/**
+ * Make sure the agent wallet can pay gas. On testnet the protocol key tops it up (at most once per 10 min per
+ * wallet, within a daily budget, never below the sponsor floor). Call it only once the action is known to be
+ * possible. Set AGENT_GAS_SPONSOR=off to require owners to send ETH themselves.
  */
 export async function ensureGas(address: string) {
   const provider = getBaseSepoliaProvider();
   const balance = await provider.getBalance(address);
   if (balance >= MIN_GAS) return null;
-  if (process.env.AGENT_GAS_SPONSOR === 'off') {
+  const needEth = `ask the owner to send Base Sepolia ETH to ${address}`;
+  if (!gasSponsored()) {
     throw new Error(`agent wallet ${address} needs Base Sepolia ETH for gas (has ${ethers.formatEther(balance)})`);
   }
+  const now = Date.now();
   const last = lastTopUp.get(address) ?? 0;
-  if (Date.now() - last < TOPUP_COOLDOWN_MS) {
-    throw new Error(`agent wallet is out of gas and was topped up recently; ask the owner to send Base Sepolia ETH to ${address}`);
+  if (now - last < TOPUP_COOLDOWN_MS) throw new Error(`agent wallet is out of gas and was topped up recently; ${needEth}`);
+  if (now - budgetDay > DAY_MS) {
+    budgetDay = now;
+    spentToday = BigInt(0);
   }
-  lastTopUp.set(address, Date.now());
-  const tx = await getStockAgentSigner().sendTransaction({ to: address, value: TOP_UP });
-  await tx.wait();
-  return tx.hash;
+  if (spentToday + TOP_UP > DAILY_BUDGET) throw new Error(`gas sponsorship is used up for today; ${needEth}`);
+  lastTopUp.set(address, now);
+  spentToday += TOP_UP;
+  // The sponsor is the price-sync/faucet key: queue behind its other transactions so nonces never collide, and
+  // check the floor inside the queue so concurrent top-ups can't all pass it at once.
+  let sent = false;
+  return withAgentSigner(async () => {
+    const sponsor = getStockAgentSigner();
+    if ((await provider.getBalance(sponsor.address)) - TOP_UP < SPONSOR_FLOOR) {
+      throw new Error(`gas sponsorship is paused (protocol gas is low); ${needEth}`);
+    }
+    const tx = await sponsor.sendTransaction({ to: address, value: TOP_UP });
+    sent = true;
+    await tx.wait();
+    return tx.hash;
+  }).catch((e) => {
+    // Nothing was broadcast: give back this wallet's cooldown and the day's budget.
+    if (!sent) {
+      if (lastTopUp.get(address) === now) lastTopUp.delete(address);
+      spentToday -= TOP_UP;
+    }
+    throw e;
+  });
 }
