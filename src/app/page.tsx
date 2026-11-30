@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { FundCover } from '@/components/FundCover';
 import { BrandMark } from '@/components/BrandMark';
 import { BASE_SEPOLIA } from '@/config/base-sepolia';
-import { bpsToPct, type EtfDetail, type EtfSummary } from '@/lib/etf';
+import { bpsToPct, type EtfDetail, type EtfSummary } from '@/lib/etf-shared';
 
 // "The Beaver Ledger" landing (.stitch/DESIGN.md). Every number on this page is live from the chain.
 

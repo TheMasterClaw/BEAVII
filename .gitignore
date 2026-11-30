@@ -46,3 +46,6 @@ next-env.d.ts
 
 # throwaway e2e wallets and test ITF log
 /tests/.artifacts/
+
+# Local agent worktrees (never commit; they show up as broken gitlinks)
+.claude/worktrees/

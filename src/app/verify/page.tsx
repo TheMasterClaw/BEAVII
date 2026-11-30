@@ -11,7 +11,7 @@ import { xLinkMessage, type XLinkAction } from '@/lib/x-verification/message';
 type Status = { verified: false } | { verified: true; username: string; name: string; verifiedAt: string };
 
 export default function VerifyPage() {
-  const { account, connect, getSigner } = useInjectedWallet();
+  const { account, connect, signMessage } = useInjectedWallet();
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState<'link' | 'unlink' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,9 +44,8 @@ export default function VerifyPage() {
   }, [load]);
 
   const signed = async (action: XLinkAction) => {
-    const signer = await getSigner();
     const issuedAt = new Date().toISOString();
-    const signature = await signer.signMessage(xLinkMessage({ action, address: account, issuedAt }));
+    const signature = await signMessage(xLinkMessage({ action, address: account, issuedAt }));
     return { address: account, issuedAt, signature };
   };
 

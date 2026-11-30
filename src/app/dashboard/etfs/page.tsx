@@ -6,7 +6,7 @@ import { FundCover } from '@/components/FundCover';
 import { Plus, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { bpsToPct, hasInvestors, type EtfSummary } from '@/lib/etf';
+import { bpsToPct, hasInvestors, type EtfSummary } from '@/lib/etf-shared';
 import { useInjectedWallet } from '@/hooks/use-injected-wallet';
 import { NavSparkline, useNavHistoryBatched } from '@/components/charts/sparkline';
 

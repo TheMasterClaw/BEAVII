@@ -153,3 +153,32 @@ describe('contracts', () => {
     }
   });
 });
+
+describe('slippage minimums (shared by the browser and the agent gateway)', () => {
+  const { minSharesOut, minCashOut, DEFAULT_SLIPPAGE_BPS } = require('@/lib/etf-shared') as typeof import('@/lib/etf-shared');
+  const E18 = BigInt(10) ** BigInt(18);
+
+  test('buy at $2 NAV with a 0.5% entry fee: 100 tUSDC → 49.75 shares, floor 1% below', () => {
+    const nav = BigInt(2) * E18;
+    const cash = BigInt(100_000_000); // 100 tUSDC, 6 decimals
+    const out = minSharesOut(nav, BigInt(50), cash, 6);
+    expect(Number(ethers.formatEther(out))).toBeCloseTo(49.75 * 0.99, 9);
+  });
+
+  test('zero NAV quotes no minimum instead of dividing by zero', () => {
+    expect(minSharesOut(BigInt(0), BigInt(0), BigInt(1_000_000), 6)).toBe(BigInt(0));
+  });
+
+  test('redeem 10 shares at $2 NAV with a 1% exit fee → $19.80, floor 1% below, in 6-decimal cash', () => {
+    const out = minCashOut(BigInt(2) * E18, BigInt(100), BigInt(10) * E18, 6);
+    expect(Number(out) / 1e6).toBeCloseTo(19.8 * 0.99, 6);
+  });
+
+  test('the ethers wrappers in stock-vault delegate to the same math', async () => {
+    const sv = await import('@/lib/stock-vault');
+    const fake = { getNetAssetValue: async () => BigInt(3) * E18, fees: async () => ({ entryFeeBps: 25, exitFeeBps: 75 }) } as never;
+    expect(await sv.quoteMinShares(fake, BigInt(5_000_000), 6)).toBe(minSharesOut(BigInt(3) * E18, BigInt(25), BigInt(5_000_000), 6));
+    expect(await sv.quoteMinCashOut(fake, E18, 6)).toBe(minCashOut(BigInt(3) * E18, BigInt(75), E18, 6));
+    expect(sv.DEFAULT_SLIPPAGE_BPS).toBe(DEFAULT_SLIPPAGE_BPS);
+  });
+});

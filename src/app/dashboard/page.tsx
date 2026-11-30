@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { BASE_SEPOLIA, explorerUrl } from '@/config/base-sepolia';
-import { bpsToPct, type Portfolio } from '@/lib/etf';
+import { bpsToPct } from '@/lib/etf-shared';
+import type { Portfolio } from '@/lib/etf';
 import { txErrorMessage, useInjectedWallet } from '@/hooks/use-injected-wallet';
 import { PortfolioCharts } from '@/components/charts/portfolio-charts';
 

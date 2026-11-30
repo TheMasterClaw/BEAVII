@@ -1,26 +1,16 @@
 /**
  * Ethers helpers for the Base Sepolia tokenized-stock vault and B-20 test tokens.
- * Safe to import on client and server; server-only signing lives in getStockAgentSigner().
+ * Server-side (uses ethers); client components use @/lib/abis/client. Signing lives in getStockAgentSigner().
  */
 import { ethers } from 'ethers';
 import VaultJSON from '@/lib/abis/StockBasketVault.json';
+import { B20_ABI } from '@/lib/abis/b20';
 import { BASE_SEPOLIA, CASH_TOKEN, EXCHANGE_ADDRESS, STOCK_VAULT } from '@/config/base-sepolia';
+import { DEFAULT_SLIPPAGE_BPS, minCashOut, minSharesOut } from '@/lib/etf-shared';
 
 export const STOCK_VAULT_ABI = VaultJSON.abi as ethers.InterfaceAbi;
 
-export const B20_ABI = [
-  'function name() view returns (string)',
-  'function symbol() view returns (string)',
-  'function decimals() view returns (uint8)',
-  'function totalSupply() view returns (uint256)',
-  'function balanceOf(address) view returns (uint256)',
-  'function allowance(address owner, address spender) view returns (uint256)',
-  'function approve(address spender, uint256 amount) returns (bool)',
-  'function transfer(address to, uint256 amount) returns (bool)',
-  'function mint(address to, uint256 amount)',
-  'function hasRole(bytes32 role, address account) view returns (bool)',
-  'function multiplier() view returns (uint256)',
-] as const;
+export { B20_ABI };
 
 export const MINT_ROLE = ethers.id('MINT_ROLE');
 
@@ -72,34 +62,23 @@ export const toPrice8 = (usd: number) => ethers.parseUnits(usd.toFixed(8), 8);
 
 // ---------------------------------------------------------------- slippage quotes
 
-/**
- * Default tolerance for buys and cash redemptions. A price sync landing between the quote and the transaction moves
- * NAV; past this the transaction reverts instead of filling at a price the user never saw.
- */
-export const DEFAULT_SLIPPAGE_BPS = 100; // 1%
-const BPS = BigInt(10_000);
-const E18 = BigInt(10) ** BigInt(18);
+export { DEFAULT_SLIPPAGE_BPS };
 
 async function navAndFees(vault: ethers.Contract) {
   const [nav, fees] = await Promise.all([vault.getNetAssetValue() as Promise<bigint>, vault.fees()]);
   return { nav, entryBps: BigInt(fees.entryFeeBps), exitBps: BigInt(fees.exitFeeBps) };
 }
 
-/** minSharesOut for depositWithMin(cash): shares at the current onchain NAV, less the entry fee and the tolerance. */
+/** minSharesOut for depositWithMin(cash), quoted at the vault's current onchain NAV. */
 export async function quoteMinShares(vault: ethers.Contract, cashAmount: bigint, cashDecimals: number, slippageBps = DEFAULT_SLIPPAGE_BPS) {
   const { nav, entryBps } = await navAndFees(vault);
-  if (nav === BigInt(0)) return BigInt(0);
-  const usd = cashAmount * BigInt(10) ** BigInt(18 - cashDecimals);
-  const net = (((usd * E18) / nav) * (BPS - entryBps)) / BPS;
-  return (net * (BPS - BigInt(slippageBps))) / BPS;
+  return minSharesOut(nav, entryBps, cashAmount, cashDecimals, slippageBps);
 }
 
-/** minAmountOut for withdraw(shares, cash): cash at the current onchain NAV, less the exit fee and the tolerance. */
+/** minAmountOut for withdraw(shares, cash), quoted at the vault's current onchain NAV. */
 export async function quoteMinCashOut(vault: ethers.Contract, shares: bigint, cashDecimals: number, slippageBps = DEFAULT_SLIPPAGE_BPS) {
   const { nav, exitBps } = await navAndFees(vault);
-  const usd = (((shares * (BPS - exitBps)) / BPS) * nav) / E18;
-  const cash = usd / BigInt(10) ** BigInt(18 - cashDecimals);
-  return (cash * (BPS - BigInt(slippageBps))) / BPS;
+  return minCashOut(nav, exitBps, shares, cashDecimals, slippageBps);
 }
 
 // ---------------------------------------------------------------- shared StockExchange (price feed + issuer)

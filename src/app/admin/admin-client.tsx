@@ -9,7 +9,7 @@ import { useInjectedWallet, txErrorMessage } from '@/hooks/use-injected-wallet';
 import { challengeAction, logoutAction, signInAction } from './actions';
 
 export function LoginForm({ initialError }: { initialError?: string }) {
-  const { account, connect, getSigner } = useInjectedWallet();
+  const { account, connect, signMessage } = useInjectedWallet();
   const [error, setError] = useState<string | undefined>(initialError);
   const [busy, setBusy] = useState(false);
 
@@ -19,8 +19,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
     try {
       const challenge = await challengeAction(account);
       if (!challenge.ok) throw new Error(challenge.error);
-      const signer = await getSigner();
-      const signature = await signer.signMessage(challenge.message);
+      const signature = await signMessage(challenge.message);
       const res = await signInAction(challenge.message, signature);
       if (res && !res.ok) throw new Error(res.error);
     } catch (e) {

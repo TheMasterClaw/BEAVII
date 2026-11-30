@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ethers } from 'ethers';
+import { formatEther, parseEther, parseUnits, zeroAddress } from 'viem';
 import { ArrowDownToLine, ArrowUpFromLine, Coins, ExternalLink, RefreshCw, Scale, Wallet } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,8 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { CASH_TOKEN, STOCKS, explorerUrl } from '@/config/base-sepolia';
-import { B20_ABI, STOCK_VAULT_ABI, quoteMinCashOut, quoteMinShares } from '@/lib/stock-vault';
-import { FEE_LIMITS, bpsToPct, hasInvestors, type EtfDetail } from '@/lib/etf';
+import { b20Abi, vaultAbi } from '@/lib/abis/client';
+import { FEE_LIMITS, bpsToPct, hasInvestors, minCashOut, minSharesOut, type EtfDetail } from '@/lib/etf-shared';
 import { formatAge } from '@/lib/utils';
 import { txErrorMessage, useInjectedWallet } from '@/hooks/use-injected-wallet';
 import { NavHistoryCard } from '@/components/charts/nav-history';
@@ -29,7 +29,7 @@ type Status = { kind: 'ok' | 'err'; msg: string; tx?: string } | null;
 export default function EtfDetailPage({ params }: { params: Promise<{ address: string }> }) {
   const { address } = use(params);
   const justCreated = useSearchParams().get('created') === '1';
-  const { account, wrongChain, connect, getSigner } = useInjectedWallet();
+  const { account, wrongChain, connect, read, write } = useInjectedWallet();
   const [etf, setEtf] = useState<EtfDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -72,11 +72,18 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
     }
   };
 
-  const vaultWith = async () => new ethers.Contract(address, STOCK_VAULT_ABI, await getSigner());
-  const send = async (fn: (v: ethers.Contract) => Promise<ethers.ContractTransactionResponse>) => {
-    const tx = await fn(await vaultWith());
-    await tx.wait();
-    return tx.hash;
+  /** Write to this ETF's vault and wait for it to be mined; resolves to the tx hash. */
+  const send: SendVault = async (functionName, args = []) =>
+    (await write({ address, abi: vaultAbi, functionName, args })).transactionHash;
+
+  /** The vault's current onchain NAV and entry/exit fees, for slippage minimums. */
+  const quoteInputs = async () => {
+    const v = { address, abi: vaultAbi };
+    const [nav, fees] = await Promise.all([
+      read<bigint>({ ...v, functionName: 'getNetAssetValue' }),
+      read<readonly [number, number, number]>({ ...v, functionName: 'fees' }),
+    ]);
+    return { nav, entryBps: BigInt(fees[1]), exitBps: BigInt(fees[2]) };
   };
 
   const faucet = () =>
@@ -89,24 +96,23 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
 
   const deposit = () =>
     run('Buy', async () => {
-      const signer = await getSigner();
-      const amount = ethers.parseUnits(depositAmt, CASH_TOKEN.decimals);
-      const cash = new ethers.Contract(CASH_TOKEN.address, B20_ABI, signer);
-      if ((await cash.allowance(account, address)) < amount) await (await cash.approve(address, amount)).wait();
+      const amount = parseUnits(depositAmt, CASH_TOKEN.decimals);
+      const cash = { address: CASH_TOKEN.address, abi: b20Abi };
+      if ((await read<bigint>({ ...cash, functionName: 'allowance', args: [account, address] })) < amount) {
+        await write({ ...cash, functionName: 'approve', args: [address, amount] });
+      }
       // Quote at the onchain NAV right before sending: if a price sync moves it more than 1%, the buy reverts.
-      return send(async (v) => v.depositWithMin(CASH_TOKEN.address, amount, await quoteMinShares(v, amount, CASH_TOKEN.decimals)));
+      const { nav, entryBps } = await quoteInputs();
+      return send('depositWithMin', [CASH_TOKEN.address, amount, minSharesOut(nav, entryBps, amount, CASH_TOKEN.decimals)]);
     });
 
   const redeem = () =>
     run('Redeem', async () => {
       const kind = inKind || Boolean(etf?.paused);
-      const shares = ethers.parseEther(redeemAmt);
+      const shares = parseEther(redeemAmt);
       // In kind is a pro-rata transfer with no pricing, so only cash redemptions need a minimum.
-      const hash = await send(async (v) =>
-        kind
-          ? v.withdraw(shares, ethers.ZeroAddress, 0)
-          : v.withdraw(shares, CASH_TOKEN.address, await quoteMinCashOut(v, shares, CASH_TOKEN.decimals)),
-      );
+      const minOut = kind ? BigInt(0) : await quoteInputs().then(({ nav, exitBps }) => minCashOut(nav, exitBps, shares, CASH_TOKEN.decimals));
+      const hash = await send('withdraw', [shares, kind ? zeroAddress : CASH_TOKEN.address, minOut]);
       setRedeemAmt('');
       return hash;
     });
@@ -247,7 +253,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
           <CardContent className="space-y-2">
             <div className="flex gap-2">
               <Input inputMode="decimal" placeholder="Shares" aria-label="Shares to redeem" value={redeemAmt} onChange={(e) => setRedeemAmt(e.target.value)} />
-              <Button variant="outline" size="sm" className="self-center" disabled={!me} onClick={() => setRedeemAmt(me ? ethers.formatEther(me.sharesWei) : '')}>
+              <Button variant="outline" size="sm" className="self-center" disabled={!me} onClick={() => setRedeemAmt(me ? formatEther(BigInt(me.sharesWei)) : '')}>
                 Max
               </Button>
             </div>
@@ -319,11 +325,13 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
 
 // ---------------------------------------------------------------------------------------------- manager
 
+type SendVault = (functionName: string, args?: readonly unknown[]) => Promise<string>;
+
 interface ManagerPanelProps {
   etf: EtfDetail;
   busy: string | null;
   run: (label: string, fn: () => Promise<string | undefined>) => Promise<void>;
-  send: (fn: (v: ethers.Contract) => Promise<ethers.ContractTransactionResponse>) => Promise<string>;
+  send: SendVault;
 }
 
 function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
@@ -386,7 +394,7 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
             sub={etf.account && etf.feeRecipient.toLowerCase() === etf.account.address.toLowerCase() ? 'this wallet' : 'another address'}
           />
         </div>
-        <Button variant="outline" size="sm" disabled={!!busy || etf.accruedFeeShares === 0} onClick={() => run('Collect fees', () => send((v) => v.accrueFees()))}>
+        <Button variant="outline" size="sm" disabled={!!busy || etf.accruedFeeShares === 0} onClick={() => run('Collect fees', () => send('accrueFees'))}>
           {busy === 'Collect fees' ? 'Collecting…' : 'Collect accrued fees'}
         </Button>
 
@@ -418,7 +426,7 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
               <Button
                 variant="outline"
                 disabled={!candidate || !!busy || etf.holdings.length >= FEE_LIMITS.maxAssets}
-                onClick={() => run(`Add ${candidate!.testSymbol}`, async () => { const h = await send((v) => v.addAsset(candidate!.address, 0)); setNewStock(''); return h; })}
+                onClick={() => run(`Add ${candidate!.testSymbol}`, async () => { const h = await send('addAsset', [candidate!.address, 0]); setNewStock(''); return h; })}
               >
                 Add
               </Button>
@@ -430,13 +438,13 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
                 onClick={() =>
                   run('Save weights', () => {
                     const rows = etf.holdings.map((h) => [h.token, bps(weights[h.token] ?? '0')] as const);
-                    return send((v) => v.setWeights(rows.map((r) => r[0]), rows.map((r) => r[1])));
+                    return send('setWeights', [rows.map((r) => r[0]), rows.map((r) => r[1])]);
                   })
                 }
               >
                 {busy === 'Save weights' ? 'Saving…' : 'Save weights'}
               </Button>
-              <Button variant="outline" disabled={!!busy || etf.paused} onClick={() => run('Rebalance', () => send((v) => v.rebalance()))}>
+              <Button variant="outline" disabled={!!busy || etf.paused} onClick={() => run('Rebalance', () => send('rebalance'))}>
                 {busy === 'Rebalance' ? 'Rebalancing…' : `Rebalance (drift ${bpsToPct(drift)})`}
               </Button>
             </div>
@@ -463,7 +471,7 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
             </div>
             <Button
               disabled={!!busy || !feesChanged || feeTooHigh}
-              onClick={() => run(isIncrease ? 'Schedule fee change' : 'Lower fees', () => send((v) => v.setFees(next)))}
+              onClick={() => run(isIncrease ? 'Schedule fee change' : 'Lower fees', () => send('setFees', [next]))}
             >
               {isIncrease ? `Schedule increase (${FEE_LIMITS.timelockDays}-day notice)` : 'Lower fees now'}
             </Button>
@@ -472,7 +480,7 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
                 <span>
                   Queued: {bpsToPct(etf.pendingFees.managementFeeBps)} / {bpsToPct(etf.pendingFees.entryFeeBps)} / {bpsToPct(etf.pendingFees.exitFeeBps)}
                 </span>
-                <Button size="sm" variant="outline" disabled={!!busy || !canApplyPending} onClick={() => run('Apply fees', () => send((v) => v.applyPendingFees()))}>
+                <Button size="sm" variant="outline" disabled={!!busy || !canApplyPending} onClick={() => run('Apply fees', () => send('applyPendingFees'))}>
                   {canApplyPending ? 'Apply' : `Ready ${new Date(etf.pendingFeesEta * 1000).toLocaleDateString()}`}
                 </Button>
               </div>
@@ -482,7 +490,7 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
                 variant={etf.paused ? 'outline' : 'destructive'}
                 size="sm"
                 disabled={!!busy}
-                onClick={() => run(etf.paused ? 'Unpause' : 'Pause', () => send((v) => (etf.paused ? v.emergencyUnpause() : v.emergencyPause())))}
+                onClick={() => run(etf.paused ? 'Unpause' : 'Pause', () => send(etf.paused ? 'emergencyUnpause' : 'emergencyPause'))}
               >
                 {etf.paused ? 'Unpause ITF' : 'Pause deposits'}
               </Button>

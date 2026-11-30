@@ -2,7 +2,7 @@
 
 import { Badge } from '@/components/ui/badge';
 import { explorerUrl } from '@/config/base-sepolia';
-import { hasInvestors, type EtfSummary } from '@/lib/etf';
+import { hasInvestors, type EtfSummary } from '@/lib/etf-shared';
 import type { AdminAgent, AdminUser } from '@/lib/admin/data';
 import { DataTable, type Column } from './admin-client';
 
