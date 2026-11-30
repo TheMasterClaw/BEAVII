@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { LANGUAGE_BY_CODE, SOURCE_LANGUAGE } from '@/lib/i18n/languages';
+import { limit } from '@/lib/rate-limit';
 
 // Site-wide machine translation for the language picker. Takes a batch of English UI strings and returns them in the
 // target language. Uses Gemini when GEMINI_API_KEY is set (best quality, keeps finance/brand terms intact), otherwise
@@ -14,7 +15,6 @@ const RATE_LIMIT = 40; // requests per IP per minute
 const CACHE_LIMIT = 50000;
 
 const cache = new Map<string, string>();
-const hits = new Map<string, { count: number; reset: number }>();
 
 function cacheGet(key: string) {
   const v = cache.get(key);
@@ -30,17 +30,8 @@ function cacheSet(key: string, value: string) {
   if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
 }
 
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const entry = hits.get(ip);
-  if (!entry || entry.reset < now) {
-    hits.set(ip, { count: 1, reset: now + 60_000 });
-    if (hits.size > 10_000) for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > RATE_LIMIT;
-}
+/** Per-IP requests per minute, shared across server instances. */
+const rateLimited = async (ip: string) => (await limit(`translate:${ip}`, RATE_LIMIT, 60_000)) !== null;
 
 const SYSTEM_PROMPT = `You translate user-interface strings for BAEVII, a web app for tokenized-stock index funds (ITFs) on the Base blockchain.
 Rules:
@@ -107,7 +98,7 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'local';
-  if (rateLimited(ip)) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+  if (await rateLimited(ip)) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 
   let body: { target?: unknown; texts?: unknown };
   try {

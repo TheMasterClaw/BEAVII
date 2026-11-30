@@ -20,6 +20,7 @@ import { B20_ABI, STOCK_VAULT_ABI, getBaseSepoliaProvider, multicall, quoteMinCa
 import { FACTORY_DEPLOYED, getEtfFactory, getEtfVault, isFactoryEtf, listEtfs, readEtfDetail } from '@/lib/etf';
 import { agentStore, publicRecord, type AgentRecord } from '@/lib/agent-accounts/store';
 import { agentWallet, ensureGas, ethWithdrawReserve, withAgentLock } from '@/lib/agent-accounts/wallet';
+import { limit } from '@/lib/rate-limit';
 
 // ---------------------------------------------------------------- keys
 
@@ -48,21 +49,15 @@ export async function authenticateAgent(req: Request): Promise<AgentContext | nu
   return { rec, wallet: agentWallet(rec.id) };
 }
 
-// ---------------------------------------------------------------- rate limiting (per server instance)
+// ---------------------------------------------------------------- rate limiting (shared across instances, see rate-limit.ts)
 
 type Kind = 'read' | 'write';
 const WINDOWS: Record<Kind, { limit: number; ms: number }> = { read: { limit: 60, ms: 60_000 }, write: { limit: 10, ms: 60_000 } };
-const hits = new Map<string, number[]>();
 
-function rateLimited(agentId: string, kind: Kind): number | null {
-  const { limit, ms } = WINDOWS[kind];
-  const key = `${agentId}:${kind}`;
-  const now = Date.now();
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < ms);
-  if (recent.length >= limit) return Math.ceil((recent[0] + ms - now) / 1000);
-  recent.push(now);
-  hits.set(key, recent);
-  return null;
+/** Seconds to wait if this agent is over its per-minute limit for this kind of tool, else null. */
+function rateLimited(agentId: string, kind: Kind): Promise<number | null> {
+  const { limit: max, ms } = WINDOWS[kind];
+  return limit(`agent:${agentId}:${kind}`, max, ms);
 }
 
 // ---------------------------------------------------------------- chain helpers
@@ -522,7 +517,7 @@ export async function callTool(ctx: AgentContext, name: string, args: unknown = 
   const tool = AGENT_TOOLS.find((t) => t.name === name);
   if (!tool) throw new ToolError(`unknown tool: ${name}`, 404);
   if (args === null || typeof args !== 'object' || Array.isArray(args)) throw new ToolError('arguments must be a JSON object');
-  const wait = rateLimited(ctx.rec.id, tool.kind);
+  const wait = await rateLimited(ctx.rec.id, tool.kind);
   if (wait !== null) throw new ToolError(`rate limited, retry in ${wait}s`, 429, wait);
   const started = Date.now();
   try {

@@ -4,31 +4,20 @@ import { CASH_TOKEN, FAUCET_ADDRESS, findStock } from '@/config/base-sepolia';
 import FaucetJSON from '@/lib/abis/StockFaucet.json';
 import { getB20, getBaseSepoliaProvider, getStockAgentSigner, getStockExchange } from '@/lib/stock-vault';
 import { withAgentSigner } from '@/lib/stock-agent';
+import { limit, releaseCooldown, takeCooldown } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
 const CASH_DRIP = 1_000; // tUSDC per claim
 const STOCK_DRIP_USD = 250; // optional single-stock drip, USD value at the onchain exchange price
 const COOLDOWN_MS = 6 * 60 * 60 * 1000;
-const HOURLY_CAP = 60; // claims per hour per server instance
+const HOURLY_CAP = 60; // claims per hour across all instances
 // Keep enough gas for the price agent: the faucet shares its key and must never starve price syncs.
 const MIN_AGENT_BALANCE = ethers.parseEther('0.003');
-
-// Per-instance state. Serverless instances don't share it; a KV store would make these limits global.
-const lastByAddress = new Map<string, number>();
-const lastByIp = new Map<string, number>();
-const recentClaims: number[] = [];
 
 function clientIp(req: NextRequest) {
   // On Vercel the first x-forwarded-for hop is the client, set by the edge.
   return req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
-}
-
-function prune(now: number) {
-  while (recentClaims.length && now - recentClaims[0] > 60 * 60 * 1000) recentClaims.shift();
-  if (lastByAddress.size + lastByIp.size > 20_000) {
-    for (const m of [lastByAddress, lastByIp]) for (const [k, t] of m) if (now - t > COOLDOWN_MS) m.delete(k);
-  }
 }
 
 /**
@@ -44,31 +33,26 @@ export async function POST(req: NextRequest) {
   const target = stock ? findStock(stock) : undefined;
   if (stock && !target?.address) return NextResponse.json({ error: `unknown stock ${stock}` }, { status: 400 });
 
-  const now = Date.now();
-  prune(now);
+  // Cooldowns and the hourly cap are shared across server instances (src/lib/rate-limit.ts).
   const key = address.toLowerCase();
   const ip = clientIp(req);
-  const last = Math.max(lastByAddress.get(key) ?? 0, lastByIp.get(ip) ?? 0);
-  if (now - last < COOLDOWN_MS) {
-    return NextResponse.json({ error: 'Faucet cooldown, try again later', retryAt: new Date(last + COOLDOWN_MS).toISOString() }, { status: 429 });
+  const addrBusy = await takeCooldown(`faucet:addr:${key}`, COOLDOWN_MS);
+  if (addrBusy) return NextResponse.json({ error: 'Faucet cooldown, try again later', retryAt: addrBusy.toISOString() }, { status: 429 });
+  const ipBusy = await takeCooldown(`faucet:ip:${ip}`, COOLDOWN_MS);
+  if (ipBusy) {
+    await releaseCooldown(`faucet:addr:${key}`);
+    return NextResponse.json({ error: 'Faucet cooldown, try again later', retryAt: ipBusy.toISOString() }, { status: 429 });
   }
-  if (recentClaims.length >= HOURLY_CAP) {
+  const release = () => Promise.all([releaseCooldown(`faucet:addr:${key}`), releaseCooldown(`faucet:ip:${ip}`)]).catch(() => undefined);
+  if ((await limit('faucet:hourly', HOURLY_CAP, 60 * 60 * 1000)) !== null) {
+    await release();
     return NextResponse.json({ error: 'Faucet is busy, try again in a few minutes' }, { status: 429 });
   }
-  lastByAddress.set(key, now);
-  lastByIp.set(ip, now);
-  recentClaims.push(now);
-  const release = () => {
-    lastByAddress.delete(key);
-    lastByIp.delete(ip);
-    const i = recentClaims.indexOf(now);
-    if (i >= 0) recentClaims.splice(i, 1);
-  };
 
   try {
     const signer = getStockAgentSigner();
     if ((await getBaseSepoliaProvider().getBalance(signer.address)) < MIN_AGENT_BALANCE) {
-      release();
+      await release();
       return NextResponse.json({ error: 'Faucet is temporarily out of gas' }, { status: 503 });
     }
     if (FAUCET_ADDRESS) {
@@ -79,7 +63,7 @@ export async function POST(req: NextRequest) {
       try {
         await faucet.drip.staticCall(...args);
       } catch (e) {
-        release();
+        await release();
         const name = (e as { revert?: { name?: string; args?: unknown[] } }).revert?.name;
         if (name === 'Cooldown') {
           const retryAt = Number((e as { revert: { args: unknown[] } }).revert.args[0]) * 1000;
@@ -105,7 +89,7 @@ export async function POST(req: NextRequest) {
     if (target) {
       const price8: bigint = await getStockExchange().price(target.address);
       if (price8 === BigInt(0)) {
-        release();
+        await release();
         return NextResponse.json({ error: `${target.symbol} has no onchain price yet` }, { status: 409 });
       }
       units = (BigInt(STOCK_DRIP_USD) * BigInt(10) ** BigInt(target.decimals) * BigInt(10) ** BigInt(8)) / price8;
@@ -119,7 +103,7 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ ok: true, cash: CASH_DRIP, stock: target?.symbol ?? null, txHashes });
   } catch (e) {
-    release();
+    await release();
     console.error('faucet failed', e);
     return NextResponse.json({ error: 'Faucet failed, try again later' }, { status: 500 });
   }
