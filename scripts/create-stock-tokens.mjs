@@ -3,7 +3,7 @@
 //
 // Roles granted at creation (via factory initCalls, so no extra txs):
 //   - deployer: MINT_ROLE + BURN_ROLE (testnet faucet)
-//   - StockExchange (deployment.exchange.address): MINT_ROLE + BURN_ROLE (issues/retires stock for every ETF)
+//   - StockExchange (deployment.exchange.address): MINT_ROLE + BURN_ROLE (issues/retires stock for every ITF)
 //
 // Re-runnable: token addresses are deterministic (getB20Address(variant, deployer, salt)), existing tokens are
 // skipped, and missing exchange roles on existing tokens are granted. Only `stocks[]` in the deployment JSON is

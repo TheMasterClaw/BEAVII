@@ -174,4 +174,5 @@ const CONTRACT_ERRORS: Record<string, string> = {
   OwnableUnauthorizedAccount: 'Only the ITF manager can do this.',
   EnforcedPause: 'This ITF is paused. You can still redeem in kind.',
   ZeroAmount: 'Amount is too small.',
+  NotListed: 'This token is not listed on the exchange.',
 };

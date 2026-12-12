@@ -19,7 +19,8 @@ export async function GET(req: NextRequest) {
     const agents = await Promise.all(recs.map((r) => accountStatus(r)));
     return NextResponse.json({ agents });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    console.error('GET /api/agents/v1/accounts failed', e);
+    return NextResponse.json({ error: 'Could not load agents, try again.' }, { status: 500 });
   }
 }
 
@@ -70,7 +71,8 @@ export async function POST(req: NextRequest) {
     await store.save(rec);
     return NextResponse.json({ agent: publicRecord(rec), apiKey: key }, { status: 201 });
   } catch (e) {
-    const status = e instanceof OwnerAuthError ? 401 : 500;
-    return NextResponse.json({ error: (e as Error).message }, { status });
+    if (e instanceof OwnerAuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    console.error('POST /api/agents/v1/accounts failed', e);
+    return NextResponse.json({ error: 'Could not create the agent, try again.' }, { status: 500 });
   }
 }

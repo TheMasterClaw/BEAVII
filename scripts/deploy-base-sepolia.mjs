@@ -1,4 +1,4 @@
-// Deploys the user-created ETF platform to Base Sepolia (chain 84532).
+// Deploys the user-created ITF platform to Base Sepolia (chain 84532).
 //
 //   node scripts/deploy-base-sepolia.mjs           core + wiring + flagship (each step skipped when done)
 //   node scripts/deploy-base-sepolia.mjs --core    only tUSDC, StockExchange, vault implementation, ETFFactory
@@ -7,13 +7,13 @@
 //   1. this script --core      -> tUSDC, StockExchange, StockBasketVault implementation, ETFFactory
 //   2. scripts/create-stock-tokens.mjs  -> B-20 stock tokens (grants the exchange MINT/BURN in initCalls)
 //   3. this script             -> grants any missing exchange roles, lists every stock, seeds prices,
-//                                 creates the flagship "BEAVII Magnificent 7" ETF through the factory
+//                                 creates the flagship "BEAVII Magnificent 7" ITF through the factory
 // Progress lives in src/config/deployments/base-sepolia.json. The file is re-read before every save and only
 // this script's keys are written, so it can run alongside create-stock-tokens.mjs (which owns `stocks`).
 //
 // Env (.env.local): DEPLOYER_PRIVATE_KEY (generated on first run if missing), BASE_SEPOLIA_RPC_URL,
 //   AGENT_WALLET_ADDRESS (price/rebalance bot, default deployer), PROTOCOL_TREASURY_ADDRESS (default deployer),
-//   PROTOCOL_FEE_BPS (protocol share of ETF fees, default 2000 = 20%, max 3000)
+//   PROTOCOL_FEE_BPS (protocol share of ITF fees, default 2000 = 20%, max 3000)
 import fs from 'node:fs';
 import path from 'node:path';
 import { ethers } from 'ethers';
@@ -197,8 +197,8 @@ for (let i = 0; i < unpricedOnchain.length; i += LIST_BATCH) {
   await send(`seed prices ${i + 1}-${i + batch.length}`, exchange.setPrices(batch.map((s) => s.address), batch.map((s) => toPrice8(s.priceUsd ?? s.navPrice))));
 }
 
-// ---------------------------------------------------------------- 6. flagship ETF
-console.log(`\n[6/6] flagship ETF ${FLAGSHIP.symbol}`);
+// ---------------------------------------------------------------- 6. flagship ITF
+console.log(`\n[6/6] flagship ITF ${FLAGSHIP.symbol}`);
 if (!(await isLive(state.vault?.address))) {
   const basket = FLAGSHIP.symbols.map((sym) => stocks.find((s) => s.symbol === sym)).filter(Boolean);
   if (basket.length !== FLAGSHIP.symbols.length) throw new Error('Flagship stocks missing from the deployment file');

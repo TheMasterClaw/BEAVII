@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatEther, parseEther, parseUnits } from 'viem';
 import { Layers, RefreshCw, Wallet } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -109,7 +109,7 @@ interface ChainQuote {
 }
 
 const OPTION_ERRORS: Record<string, string> = {
-  StalePrice: 'This stock’s onchain price is too old to trade on. The protocol agent refreshes prices each weekday; try again after the next sync.',
+  StalePrice: 'This stock’s onchain price is too old to trade on. The protocol agent refreshes prices every hour, around the clock; try again after the next sync.',
   InsufficientLiquidity: 'The pool does not have enough free collateral for this size. Try a smaller size, or add liquidity.',
   TradingClosed: 'Trading on this series has closed. It settles at expiry; exercise it then.',
   BadStrike: 'That strike is not listed (it must be on the strike grid and within ±50% of the price).',
@@ -138,6 +138,41 @@ const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const CASH_SCALE = 10n ** BigInt(18 - CASH_TOKEN.decimals);
 const SIZE_PRESETS = ['0.01', '0.1', '0.5', '1'];
 
+/** Tints its value green or red for a moment when the shown cent changes, then fades back. */
+function Tick({ v, children }: { v: number; children: React.ReactNode }) {
+  const prev = useRef(v);
+  const [dir, setDir] = useState<0 | 1 | -1>(0);
+  useEffect(() => {
+    if (Math.abs(v - prev.current) < 0.005) return;
+    setDir(v > prev.current ? 1 : -1);
+    prev.current = v;
+    const t = setTimeout(() => setDir(0), 700);
+    return () => clearTimeout(t);
+  }, [v]);
+  const tint = dir > 0 ? 'bg-success/15' : dir < 0 ? 'bg-destructive/15' : 'bg-transparent';
+  return <span className={`-mx-1 rounded px-1 transition-colors duration-700 ${tint}`}>{children}</span>;
+}
+
+/** Seconds since the chain last loaded, with a dot that pulses once on each load. */
+function LiveAge({ at }: { at: number }) {
+  const [, force] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => force((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  if (!at) return null;
+  const secs = Math.max(0, Math.round((Date.now() - at) / 1000));
+  return (
+    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-normal normal-case tracking-normal text-muted-foreground tabular-nums">
+      <span className="relative flex h-1.5 w-1.5">
+        <span key={at} className="absolute inline-flex h-full w-full rounded-full bg-success opacity-60 animate-ping [animation-iteration-count:1]" />
+        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success/70" />
+      </span>
+      updated {secs}s ago
+    </span>
+  );
+}
+
 export default function OptionsPage() {
   const { account, wrongChain, connect, ensureBaseSepolia, read, write } = useInjectedWallet();
   const [data, setData] = useState<OptionsResponse | null>(null);
@@ -158,11 +193,13 @@ export default function OptionsPage() {
   const [bookPick, setBookPick] = useState<{ isCall: boolean; strike: number } | null>(null);
   const book = useOptionsBook(account, refreshKey);
   const [lastPick, setLastPick] = useState<string>('');
+  const [loadedAt, setLoadedAt] = useState(0);
 
   const load = useCallback(async () => {
     try {
       const res = await fetch(`/api/options${account ? `?address=${account}` : ''}`, { cache: 'no-store' });
       setData(await res.json());
+      setLoadedAt(Date.now());
     } catch (e) {
       setStatus({ kind: 'err', msg: `Could not load options: ${(e as Error).message}` });
     } finally {
@@ -173,8 +210,13 @@ export default function OptionsPage() {
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 30_000);
-    return () => clearInterval(t);
+    // Refetch every 15s while the tab is visible; between fetches, advance the clock so prices decay in real time.
+    const fetchT = setInterval(() => document.visibilityState === 'visible' && load(), 15_000);
+    const clockT = setInterval(() => document.visibilityState === 'visible' && setNow(Math.floor(Date.now() / 1000)), 5_000);
+    return () => {
+      clearInterval(fetchT);
+      clearInterval(clockT);
+    };
   }, [load]);
 
   const params = data?.params;
@@ -570,6 +612,9 @@ export default function OptionsPage() {
           <CardHeader className="gap-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <Layers className="h-4 w-4" /> Option chain
+              <span className="ml-auto">
+                <LiveAge at={loadedAt} />
+              </span>
             </CardTitle>
             <div className="flex flex-wrap gap-1" role="group" aria-label="Underlying stock">
               {underlyings.map((u) => (
@@ -613,26 +658,41 @@ export default function OptionsPage() {
                     <th className="py-1 pl-3 text-left font-medium">Δ</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {chain.map((r) => {
+                {/* Keyed so switching stock or expiry remounts the cells instead of flashing them all. */}
+                <tbody key={`${stock?.symbol}:${activeExpiry}`}>
+                  {chain.map((r, i) => {
+                    const spotHere = stock?.spot != null && r.strike <= stock.spot && (chain[i + 1]?.strike ?? Infinity) > stock.spot;
                     const itmCall = stock?.spot != null && r.strike < stock.spot;
                     const sel = (isCall: boolean) => pick?.strike === r.strike && pick.isCall === isCall;
                     const cell = (isCall: boolean) =>
                       `cursor-pointer ${sel(isCall) ? 'bg-primary/15' : isCall === itmCall ? 'bg-muted/40' : ''} hover:bg-primary/10`;
                     return (
-                      <tr key={r.strike} className="border-b last:border-0">
+                      <Fragment key={r.strike}>
+                      <tr className="border-b last:border-0">
                         <td className={`py-1.5 pr-3 text-right text-muted-foreground ${cell(true)}`} onClick={() => setPick({ isCall: true, strike: r.strike })}>{r.call.delta.toFixed(2)}</td>
-                        <td className={`py-1.5 pr-3 text-right ${cell(true)}`} onClick={() => setPick({ isCall: true, strike: r.strike })}>{usd(r.call.bid)}</td>
+                        <td className={`py-1.5 pr-3 text-right ${cell(true)}`} onClick={() => setPick({ isCall: true, strike: r.strike })}><Tick v={r.call.bid}>{usd(r.call.bid)}</Tick></td>
                         <td className={`py-1.5 pr-3 text-right font-medium ${cell(true)}`} onClick={() => setPick({ isCall: true, strike: r.strike })}>
-                          <button type="button" className="underline-offset-2 hover:underline" aria-label={`Buy ${r.strike} call`}>{usd(r.call.ask)}</button>
+                          <button type="button" className="underline-offset-2 hover:underline" aria-label={`Buy ${r.strike} call`}><Tick v={r.call.ask}>{usd(r.call.ask)}</Tick></button>
                         </td>
                         <td className="py-1.5 px-3 text-center font-mono font-medium">{num(r.strike, 2)}</td>
                         <td className={`py-1.5 pl-3 font-medium ${cell(false)}`} onClick={() => setPick({ isCall: false, strike: r.strike })}>
-                          <button type="button" className="underline-offset-2 hover:underline" aria-label={`Buy ${r.strike} put`}>{usd(r.put.ask)}</button>
+                          <button type="button" className="underline-offset-2 hover:underline" aria-label={`Buy ${r.strike} put`}><Tick v={r.put.ask}>{usd(r.put.ask)}</Tick></button>
                         </td>
-                        <td className={`py-1.5 pl-3 ${cell(false)}`} onClick={() => setPick({ isCall: false, strike: r.strike })}>{usd(r.put.bid)}</td>
+                        <td className={`py-1.5 pl-3 ${cell(false)}`} onClick={() => setPick({ isCall: false, strike: r.strike })}><Tick v={r.put.bid}>{usd(r.put.bid)}</Tick></td>
                         <td className={`py-1.5 pl-3 text-muted-foreground ${cell(false)}`} onClick={() => setPick({ isCall: false, strike: r.strike })}>{r.put.delta.toFixed(2)}</td>
                       </tr>
+                      {spotHere && (
+                        <tr aria-hidden>
+                          <td colSpan={7} className="p-0">
+                            <div className="relative h-px bg-primary/40">
+                              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-primary/40 bg-background px-2 font-mono text-[10px] leading-4 text-primary tabular-nums">
+                                {usd(stock!.spot)}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     );
                   })}
                 </tbody>
@@ -867,7 +927,7 @@ export default function OptionsPage() {
 
       <p className="text-xs text-muted-foreground">
         Testnet only. European, cash-settled options on test tokens with no value. Settlement uses the first exchange
-        price pushed at or after expiry (Friday 21:00 UTC). Onchain prices update about once a weekday, so quotes can lag
+        price pushed at or after expiry (Friday 21:00 UTC). Onchain prices update about once an hour, around the clock, so quotes can lag
         the live market.
         {data?.address && (
           <>

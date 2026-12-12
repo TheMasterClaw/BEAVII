@@ -1,5 +1,5 @@
 /**
- * ETF constants, types and pure helpers with no ethers dependency, so client components can import them
+ * ITF constants, types and pure helpers with no ethers dependency, so client components can import them
  * without pulling ethers into the browser bundle. Re-exported from '@/lib/etf' for server code.
  */
 import { DEPLOYMENT } from '@/config/base-sepolia';
@@ -10,7 +10,7 @@ const dep = DEPLOYMENT as typeof DEPLOYMENT & {
   legacy?: { factory?: { address?: string } }[];
 };
 export const ETF_FACTORY_ADDRESS = dep.factory?.address ?? '';
-/** Retired factories (scripts/migrate-factory.mjs). Their ETFs stay live on the exchange, so keep listing them. */
+/** Retired factories (scripts/migrate-factory.mjs). Their ITFs stay live on the exchange, so keep listing them. */
 export const LEGACY_FACTORY_ADDRESSES = (dep.legacy ?? [])
   .map((l) => l.factory?.address ?? '')
   .filter((a) => a && a.toLowerCase() !== ETF_FACTORY_ADDRESS.toLowerCase());
@@ -71,6 +71,8 @@ export interface EtfSummary {
   protocolFeesUsd: number;
   createdAt: number;
   assetCount: number;
+  /** Manager-uploaded cover image, added by the /api/etfs routes; absent means use the default art. */
+  coverUrl?: string | null;
 }
 
 export interface EtfDetail extends EtfSummary {

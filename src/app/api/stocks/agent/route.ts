@@ -11,7 +11,8 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 /**
- * GET  /api/stocks/agent            -> sync NAV prices (cron, daily 21:15 UTC in vercel.json)
+ * GET  /api/stocks/agent            -> sync NAV prices (hourly at :15 from .github/workflows/price-sync.yml; the daily
+ *                                       21:15 UTC Vercel cron in vercel.json is the backstop)
  *   21:15 UTC is after the US close in both EST (16:15 ET) and EDT (17:15 ET), so stocks get settled closing prices
  *   instead of noisy opening ticks, and Friday's sync lands 15 min after option expiry (Fri 21:00 UTC), settling
  *   expired options on Friday's close. Crypto trades 24/7 and just takes the price at that time. The exchange

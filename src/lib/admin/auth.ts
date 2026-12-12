@@ -8,7 +8,7 @@
  * - Enabled only when ADMIN_SECRET (>= 24 chars, signs nonces and sessions) and ADMIN_WALLETS are set; else 404.
  * - Signatures are checked with viem: EOAs, deployed smart accounts (ERC-1271) and not-yet-deployed smart accounts
  *   (ERC-6492), which is what Reown social logins can produce.
- * - Nonces are HMAC-signed, expire after 5 minutes and work once (per instance). Sessions last 12 hours, are bound to
+ * - Nonces are HMAC-signed, expire after 5 minutes and work once (across instances, via the agent store). Sessions last 12 hours, are bound to
  *   the signing address, and end as soon as that address is removed from ADMIN_WALLETS or ADMIN_SECRET rotates.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -16,6 +16,9 @@ import { cookies, headers } from 'next/headers';
 import { createPublicClient, getAddress, http, isAddress, type Hex } from 'viem';
 import { baseSepolia } from 'viem/chains';
 import { BASE_SEPOLIA } from '@/config/base-sepolia';
+import { clientIp } from '@/lib/client-ip';
+import { limit } from '@/lib/rate-limit';
+import { agentStore } from '@/lib/agent-accounts/store';
 
 export const ADMIN_COOKIE = 'beavii_admin';
 const SESSION_MS = 12 * 60 * 60 * 1000;
@@ -61,7 +64,7 @@ export const isAdminSession = async () => (await adminSessionAddress()) !== null
 
 async function requestMeta() {
   const h = await headers();
-  const ip = (h.get('x-forwarded-for') ?? '').split(',')[0].trim() || h.get('x-real-ip') || 'unknown';
+  const ip = clientIp(h);
   const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost';
   return { ip, host };
 }
@@ -98,8 +101,27 @@ export async function adminChallenge(address: string): Promise<ChallengeResult> 
 // ---------------------------------------------------------------- verify + session
 
 const WINDOW_MS = 15 * 60 * 1000;
-const attempts = new Map<string, number[]>();
+const MAX_ATTEMPTS = 10;
+
+// Fallback when no shared store is configured (Vercel without a database): single-use within this instance only.
 const usedNonces = new Map<string, number>();
+
+/** Marks a nonce used. False if it was used before. Shared across instances when the agent store is configured. */
+async function claimNonce(nonce: string, exp: number): Promise<boolean> {
+  const id = createHash('sha256').update(nonce).digest('hex');
+  let store;
+  try {
+    store = agentStore();
+  } catch {
+    store = null;
+  }
+  if (store) return store.claimOnce(`admin-nonce:${id}`, Math.ceil(NONCE_MS / 1000) + 60);
+  const now = Date.now();
+  for (const [k, e] of usedNonces) if (e < now) usedNonces.delete(k);
+  if (usedNonces.has(id)) return false;
+  usedNonces.set(id, exp);
+  return true;
+}
 
 const makeClient = () => createPublicClient({ chain: baseSepolia, transport: http(process.env.BASE_SEPOLIA_RPC_URL || BASE_SEPOLIA.rpcUrl) });
 let client: ReturnType<typeof makeClient> | null = null;
@@ -114,10 +136,9 @@ export async function adminSignIn(message: string, signature: string): Promise<L
   const { ip, host } = await requestMeta();
 
   const now = Date.now();
-  const recent = (attempts.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= 10) return { ok: false, error: `Too many attempts. Try again in ${Math.ceil((recent[0] + WINDOW_MS - now) / 60_000)} min.` };
-  recent.push(now);
-  attempts.set(ip, recent);
+  // Shared across instances (src/lib/rate-limit.ts), so warm instances don't each grant their own attempts.
+  const wait = await limit(`admin-login:${ip}`, MAX_ATTEMPTS, WINDOW_MS);
+  if (wait !== null) return { ok: false, error: `Too many attempts. Try again in ${Math.ceil(wait / 60)} min.` };
 
   // The message must be exactly one we issued: rebuild it from its fields and compare.
   const field = (k: string) => new RegExp(`^${k}: (.+)$`, 'm').exec(message)?.[1] ?? '';
@@ -131,9 +152,6 @@ export async function adminSignIn(message: string, signature: string): Promise<L
   if (message !== buildMessage({ address: addr, host, nonce, issuedAt })) return fail;
   if (!safeEqual(mac, hmac(s, `beavii-admin-nonce:${addr}:${host}:${exp}:${rand}`))) return fail;
 
-  for (const [k, e] of usedNonces) if (e < now) usedNonces.delete(k);
-  if (usedNonces.has(nonce)) return fail;
-
   if (!/^0x[0-9a-fA-F]+$/.test(signature)) return fail;
   let valid = false;
   try {
@@ -143,14 +161,14 @@ export async function adminSignIn(message: string, signature: string): Promise<L
     return { ok: false, error: 'Could not check the signature (RPC error). Try again.' };
   }
   if (!valid) return fail;
-  usedNonces.set(nonce, exp);
+  // Each nonce signs in once, on any instance.
+  if (!(await claimNonce(nonce, exp))) return fail;
 
   if (!adminWallets().has(addr)) {
     console.warn(`[admin] non-admin wallet ${addr} signed in from ${ip}`);
     return { ok: false, error: 'This account cannot open admin.' };
   }
 
-  attempts.delete(ip);
   const sessionExp = now + SESSION_MS;
   (await cookies()).set(ADMIN_COOKIE, `${sessionExp}.${addr}.${hmac(s, `beavii-admin-session:v3:${addr}:${sessionExp}`)}`, {
     httpOnly: true,

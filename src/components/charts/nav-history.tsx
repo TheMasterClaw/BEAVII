@@ -64,7 +64,7 @@ export function HistoryEmpty({ enabled }: { enabled: boolean }) {
   return (
     <div className="flex h-40 items-center justify-center rounded-md border border-dashed px-6 text-center text-sm text-muted-foreground">
       {enabled
-        ? 'Not enough history yet. A point is recorded each time prices sync (weekdays), and past days are filled in from the chain.'
+        ? 'Not enough history yet. A point is recorded each time prices sync (hourly), and past days are filled in from the chain.'
         : "Price history isn't set up on this deployment yet."}
     </div>
   );

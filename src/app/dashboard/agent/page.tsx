@@ -56,7 +56,7 @@ export default function ProtocolAgentPage() {
         <div>
           <h1 className="text-5xl leading-[0.95] sm:text-6xl">Protocol Agent</h1>
           <p className="mt-1 max-w-2xl text-muted-foreground">
-            The server key that pushes live NAV prices onchain and rebalances the flagship ITF on a weekday schedule. Your own
+            The server key that pushes live NAV prices onchain and rebalances the flagship ITF, every hour around the clock. Your own
             AI agents live on <Link className="underline" href="/dashboard/agents">Your Agents</Link>.
           </p>
         </div>

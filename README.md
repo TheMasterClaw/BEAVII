@@ -1,10 +1,10 @@
-# ETF Manager Frontend
+# BEAVII: Investor Traded Funds on Base
 
 **Using the app?** Read the [User Guide](docs/user-guide.md).
 
 ## Tokenized stocks on Base Sepolia
 
-The app now runs on **Base Sepolia (chain 84532)** with a tokenized-stock ETF, built for Base's
+The app now runs on **Base Sepolia (chain 84532)** with tokenized-stock ITFs (Investor Traded Funds), built for Base's
 [Stocks Maxxing Season](https://www.base.org/stocksmaxxing) (Programmable Stock Markets track).
 
 - **Test stocks:** Base B-20 Asset tokens created through the B-20 factory precompile
@@ -16,13 +16,17 @@ The app now runs on **Base Sepolia (chain 84532)** with a tokenized-stock ETF, b
   [Coinbase Tokenized Stocks API](https://docs.base.org/sdks/tokenized-stocks/overview) where published (13 stocks).
   The other 402 use the underlying's market price (Yahoo Finance, keyless, batched) × the token multiplier.
   Company names were cross-checked for all 415. The agent pushes prices onto the StockExchange in batches of 100
-  (`/api/stocks/agent`, run by the weekday Vercel cron; syncing needs the agent secret).
-- **ETFs anyone can launch:** [`contracts/ETFFactory.sol`](contracts/ETFFactory.sol) clones
+  (`/api/stocks/agent`, run hourly by [`.github/workflows/price-sync.yml`](.github/workflows/price-sync.yml) with
+  the daily Vercel cron as a backstop; syncing needs the agent secret). Trading only uses recent prices: the
+  StockDesk refuses prices older than 2h, and `scripts/tighten-price-age.mjs` sets the same window on StockOptions
+  (and, with `--exchange`, ITF cash deposits/redemptions) once hourly pushes are running. A days-old price that
+  anyone can compare with the live market is a free option for traders.
+- **ITFs anyone can launch:** [`contracts/ETFFactory.sol`](contracts/ETFFactory.sol) clones
   [`contracts/StockBasketVault.sol`](contracts/StockBasketVault.sol) (EIP-1167, ~0.8M gas). The creator becomes the
-  **manager**: they pick up to 20 stocks, set weights, rebalance, and earn the ETF's fees. Each ETF is an ERC-20 share
+  **manager**: they pick up to 20 stocks, set weights, rebalance, and earn the ITF's fees. Each ITF is an ERC-20 share
   token. Deposit tUSDC and the basket is bought at NAV. Redeem for tUSDC at NAV, or in kind.
 - **Shared exchange:** [`contracts/StockExchange.sol`](contracts/StockExchange.sol) is the one NAV price feed and the only
-  holder of MINT/BURN on the test tokens, so a new ETF needs no role grants. Issuance-style minting stands in for buying
+  holder of MINT/BURN on the test tokens, so a new ITF needs no role grants. Issuance-style minting stands in for buying
   through a venue on testnet.
 - **UI:** `/dashboard` (portfolio: holdings, ITFs you manage, first-run steps), `/dashboard/etfs` (explore ITFs),
   `/dashboard/etfs/<address>` (buy, redeem, and the manager console), `/dashboard/create` (launch an ITF),
@@ -37,10 +41,10 @@ The app now runs on **Base Sepolia (chain 84532)** with a tokenized-stock ETF, b
 | Entry | 1% | Taken from the shares minted on each deposit |
 | Exit | 1% | Taken from the shares redeemed |
 
-Fees are paid in the ETF's own shares to the manager's `feeRecipient`, so earnings rise and fall with the fund. The
+Fees are paid in the ITF's own shares to the manager's `feeRecipient`, so earnings rise and fall with the fund. The
 protocol keeps `protocolFeeBps` of every fee (factory setting, max 30%, default 20%) for its `treasury`. Holder
 protections: fee **increases** wait 3 days (`setFees` queues them, `applyPendingFees` activates them), while decreases
-apply at once. Pausing an ETF stops deposits and cash redemptions, but **in-kind redemption always works**. Rebalancing
+apply at once. Pausing an ITF stops deposits and cash redemptions, but **in-kind redemption always works**. Rebalancing
 trades at the exchange NAV, so it never changes the fund's value.
 
 ### Deploy
@@ -87,8 +91,8 @@ app refuses to start signing without it, or if it equals the deployer key. Do no
 | `POST /api/stocks/agent` `{action}` | `sync-prices`, `rebalance`, `set-weights`, `settle-options`, `set-vols` (all need the Bearer secret) |
 | `POST /api/flow/rebalance` | Legacy flagship rebalance (Bearer secret) |
 | `GET /api/flow/portfolio` | Vault portfolio in the legacy ITF shape |
-| `GET /api/etfs?manager=` | Every user-created ETF (or one manager's): AUM, NAV, fees, manager earnings |
-| `GET /api/etfs/:address?account=` | One ETF: holdings, target vs actual weights, pending fee changes, account position |
+| `GET /api/etfs?manager=` | Every user-created ITF (or one manager's): AUM, NAV, fees, manager earnings |
+| `GET /api/etfs/:address?account=` | One ITF: holdings, target vs actual weights, pending fee changes, account position |
 | `GET /api/portfolio?account=` | An account's ITF positions, the ITFs it manages, and its tUSDC |
 | `GET /api/flow/agent` | Protocol agent status: gas, authorizations, flagship price age (all onchain) |
 | `GET /api/options/book?address=` | Order book: series, open orders, fee schedule, a wallet's longs/shorts and cash flow |
@@ -137,6 +141,29 @@ stocks in any size down to 0.001 of a share. UI: `/dashboard/options`.
 - **P&L:** `cashFlow[account][series]` is the net cash in or out (premiums, fees, put payouts, redemptions).
   Position P&L = cash flow + value of what you still hold.
 
+**Multi-leg, spreads and rolls:**
+- **Atomic multi-leg trades:** `fillMany` fills up to 8 orders in one transaction under a single net debit/credit limit.
+  Every leg fills or none do. The strategy builder's "Trade all legs now" plans each leg against the best resting
+  order (`src/lib/options-combo.ts`).
+- **Spread margin:** a short can be written against longs you hold in another strike of the same stock, expiry and type
+  (`writeSpread`, or `hedgeId` on a combo leg). It locks the hedge plus only the strike gap, so a bull put spread locks
+  its $5 width, not the $95 strike. Settling the short series settles and exercises its hedges inside the book.
+- **Rolls:**
+  - Order-book positions roll to the same strike one week later in one transaction (close + reopen, written as a
+    `fillMany`).
+  - Pool positions roll in two transactions (sell back, then buy).
+- **Order chains** (`GET /api/options/history`): every order (a combo counts as one) is linked by the series it
+  touches, so a roll joins the old and new position into one chain from first open to final close, with net cash per
+  order and per chain.
+
+**Volatility and backtesting:**
+- **IV rank / percentile** (`GET /api/options/vol`): the vol the pool prices at, compared with the stock's past year of
+  rolling 30-day realised vol. Also shows 10/30/90-day realised vol.
+- **Auto vols:** `POST /api/stocks/agent {"action":"auto-vols"}` sets every pool vol to 30-day realised × 1.1 (floor 15%).
+- **Backtest** (`GET /api/options/backtest?symbol=&strategy=&weeks=`): opens the strategy every Friday over the past
+  year of real closes. It prices the way the app does (realised vol × 1.1, spread, fees) and holds to expiry. Reports
+  P&L, win rate, average win/loss, max drawdown, capital at risk and every trade.
+
 **Analytics on the page:** Greeks, expected move (±1 SD), probability of profit, and a P&L-at-expiry curve for the
 ticket. A strategy builder (long call/put, covered call, cash-secured put, bull/bear spreads, straddle, strangle, iron
 condor) shows legs, net debit/credit, max profit/loss, breakevens, POP and net Greeks. Each leg links to where it
@@ -149,11 +176,11 @@ bun test ./tests/unit/options-math.test.ts
 ANVIL_BIN=$(which anvil) bun test ./tests/contracts/   # full lifecycle on a local chain (needs foundry's anvil)
 ```
 
-> The onchain price updates about once a weekday, so anyone who knows the live price can trade against a stale quote.
+> The onchain price updates about once an hour (from the 24/7 Base market outside US trading hours), so anyone who knows the live price can trade against a stale quote.
 > The 24h cutoff blocks trading with the settlement price already known. A mainnet version needs a low-latency oracle.
 
 **Legal notes.** The app shows a site-wide testnet notice and links to [`/terms`](src/app/terms/page.tsx) and
-[`/privacy`](src/app/privacy/page.tsx). The UI says "ITF", not "ETF", because ETF is a regulated term. ISINs are
+[`/privacy`](src/app/privacy/page.tsx). The UI says "ITF" (Investor Traded Fund), not "ETF", because ETF is a regulated term. ISINs are
 kept in the data but not shown or searchable in the UI. The non-Coinbase prices come from Yahoo Finance's unofficial
 endpoint, whose terms forbid commercial use. That is fine for a demo, but switch to a licensed market-data provider
 before running this as a product. A mainnet version (real assets, manager fees, a protocol treasury) would need
@@ -223,9 +250,9 @@ the user who created it. An agent can only trade with:
 
 | Permission | Granted by the owner | What the agent can do |
 | --- | --- | --- |
-| Spend cash | `tUSDC.approve(agent, amount)` | Buy ETF shares with up to that much of the owner's tUSDC; the shares go to the owner |
-| Sell shares | `etf.approve(agent, shares)` | Redeem up to that many of the owner's ETF shares; the tUSDC goes to the owner |
-| Rebalance | `etf.setAgentAuthorization(agent, true)` (ETF managers) | Rebalance that ETF |
+| Spend cash | `tUSDC.approve(agent, amount)` | Buy ITF shares with up to that much of the owner's tUSDC; the shares go to the owner |
+| Sell shares | `etf.approve(agent, shares)` | Redeem up to that many of the owner's ITF shares; the tUSDC goes to the owner |
+| Rebalance | `etf.setAgentAuthorization(agent, true)` (ITF managers) | Rebalance that ITF |
 
 The dashboard has buttons for each of these and for revoking them. The only place an agent can send funds is its
 owner's wallet. Owners can also set a maximum trade size, issue a new API key, or revoke the key; a revoked agent's
@@ -255,8 +282,8 @@ sponsorship is on, `withdraw_to_owner` for ETH leaves 0.0013 ETH in the wallet.
 | `list_etfs`, `get_etf`, `get_stock_market` | Market data |
 | `buy_etf` `{etf, amountUsd, fundsFrom: agent\|owner}` | Buy shares at NAV |
 | `sell_etf` `{etf, shares\|all, sharesOf: agent\|owner, minCashOut?}` | Redeem shares for tUSDC |
-| `rebalance_etf` `{etf}` | Requires the ETF manager's authorization |
-| `set_etf_weights` `{etf, weights}` | Only for ETFs whose ownership the agent's wallet holds |
+| `rebalance_etf` `{etf}` | Requires the ITF manager's authorization |
+| `set_etf_weights` `{etf, weights}` | Only for ITFs whose ownership the agent's wallet holds |
 | `withdraw_to_owner` `{asset: cash\|eth\|<etf>, amount\|"all"}` | Send funds back to the owner |
 
 Reads are limited to 60/min per agent and writes to 10/min. Agents can't trigger price syncs: letting a caller choose

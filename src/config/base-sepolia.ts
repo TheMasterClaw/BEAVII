@@ -74,6 +74,8 @@ interface Deployment {
   options?: { address: string; treasury?: string; underlyings?: string[]; deployBlock?: number };
   /** Peer-to-peer options order book (scripts/deploy-options.mjs): users write and trade with each other. */
   optionsBook?: { address: string; treasury?: string; deployBlock?: number };
+  /** Buy / sell desk: users trade the test tokens for tUSDC at the exchange price (scripts/deploy-desk.mjs). */
+  desk?: { address: string; treasury?: string; feeBps?: number; deployBlock?: number };
   basket?: { symbol: string; address: string; weight: number }[];
   deployedAt?: string;
 }
@@ -91,6 +93,8 @@ export const OPTIONS_ADDRESS = DEPLOYMENT.options?.address ?? '';
 export const HAS_OPTIONS = Boolean(OPTIONS_ADDRESS && HAS_EXCHANGE);
 export const OPTIONS_BOOK_ADDRESS = DEPLOYMENT.optionsBook?.address ?? '';
 export const HAS_OPTIONS_BOOK = Boolean(OPTIONS_BOOK_ADDRESS && HAS_EXCHANGE);
+export const DESK_ADDRESS = DEPLOYMENT.desk?.address ?? '';
+export const HAS_DESK = Boolean(DESK_ADDRESS && HAS_EXCHANGE);
 export const STOCKS: TestStock[] = DEPLOYMENT.stocks;
 export const CRYPTOS: TestStock[] = (DEPLOYMENT.cryptos ?? []).map((c) => ({ ...c, kind: 'crypto' as const }));
 /** Everything an ITF can hold: tokenized stocks, then crypto. */

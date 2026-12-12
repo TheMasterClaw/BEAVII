@@ -7,15 +7,18 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { SectionHead } from '@/components/ui/section-head';
 import { LineChart } from '@/components/charts/line-chart';
-import { fmtPct, fmtUsd } from '@/components/charts/chart-utils';
+import { fmtPct, fmtUsd, fmtUsdCompact } from '@/components/charts/chart-utils';
 import { ManagerName } from '@/components/social/manager-name';
-import { explorerUrl, type TestStock } from '@/config/base-sepolia';
+import { CASH_TOKEN, explorerUrl, HAS_DESK, type TestStock } from '@/config/base-sepolia';
+import { TradePanel } from '@/components/stocks/trade-panel';
 import { bpsToPct, type EtfSummary } from '@/lib/etf-shared';
 import { formatAge } from '@/lib/utils';
 import { txErrorMessage, useInjectedWallet } from '@/hooks/use-injected-wallet';
 
-type Range = '1mo' | '3mo' | '1y';
+type Range = '1d' | '1w' | '1mo' | '3mo' | '1y';
 const RANGES: { id: Range; label: string }[] = [
+  { id: '1d', label: '1D' },
+  { id: '1w', label: '1W' },
   { id: '1mo', label: '1M' },
   { id: '3mo', label: '3M' },
   { id: '1y', label: '1Y' },
@@ -24,16 +27,36 @@ const RANGES: { id: Range; label: string }[] = [
 type Detail = {
   stock: TestStock;
   onchain: { listed: boolean; price: number | null; ageSec: number | null } | null;
-  history: { range: Range; ticker: string; points: { t: number; v: number }[]; error: string | null };
+  history: {
+    range: Range;
+    ticker: string;
+    points: { t: number; v: number }[];
+    /** USD traded per point (intraday ranges only). */
+    volume: { t: number; v: number }[];
+    volume24h: number | null;
+    source: 'dex' | 'yahoo' | null;
+    venue: string | null;
+    pool: string | null;
+    error: string | null;
+  };
   holders: { etf: EtfSummary; targetWeightBps: number; balance: number; active: boolean }[] | null;
 };
 
 const usd = (n: number | null | undefined, digits = 2) => (n == null ? '—' : fmtUsd(n, digits));
 
+// Intraday axes are in New York time, the clock the underlying market runs on.
+const etTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+const etDay = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/New_York' });
+const etLong = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York', timeZoneName: 'short' });
+const INTRADAY_AXIS: Partial<Record<Range, (t: number) => string>> = {
+  '1d': (t) => etTime.format(t * 1000),
+  '1w': (t) => etDay.format(t * 1000),
+};
+
 export default function StockDetailPage({ params }: { params: Promise<{ symbol: string }> }) {
   const { symbol } = use(params);
   const { account, connect } = useInjectedWallet();
-  const [range, setRange] = useState<Range>('3mo');
+  const [range, setRange] = useState<Range>('1d');
   const [data, setData] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [drip, setDrip] = useState<{ kind: 'ok' | 'err'; msg: string; tx?: string } | null>(null);
@@ -89,6 +112,9 @@ export default function StockDetailPage({ params }: { params: Promise<{ symbol: 
   const s = data?.stock;
   const pts = data?.history.points ?? [];
   const change = pts.length > 1 ? (pts[pts.length - 1].v / pts[0].v - 1) * 100 : null;
+  const vol = data?.history.volume ?? [];
+  const intraday = range === '1d' || range === '1w';
+  const onDex = data?.history.source === 'dex';
   const holders = data?.holders ?? null;
   const heldValue = holders && data?.onchain?.price ? holders.reduce((a, h) => a + h.balance * data.onchain!.price!, 0) : null;
 
@@ -140,21 +166,42 @@ export default function StockDetailPage({ params }: { params: Promise<{ symbol: 
         )}
       </header>
 
-      <dl className="grid grid-cols-2 gap-x-8 gap-y-6 border-y border-foreground/15 py-6 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-8 gap-y-6 border-y border-foreground/15 py-6 lg:grid-cols-5">
         <Stat label="Onchain price" value={data ? usd(data.onchain?.price) : null} sub={data?.onchain?.ageSec != null ? `updated ${formatAge(data.onchain.ageSec)} ago` : 'what ITFs trade at'} />
         <Stat
-          label={`Underlying · ${RANGES.find((r) => r.id === range)!.label}`}
+          label={`${onDex ? 'Base market' : 'Underlying'} · ${RANGES.find((r) => r.id === range)!.label}`}
           value={data ? (pts.length ? usd(pts[pts.length - 1].v) : '—') : null}
           sub={change != null ? `${fmtPct(change, 2)} · ${data?.history.ticker}` : data?.history.ticker}
           tone={change == null ? undefined : change >= 0 ? 'up' : 'down'}
+        />
+        <Stat
+          label="24h volume"
+          value={data ? (data.history.volume24h != null ? fmtUsdCompact(data.history.volume24h) : intraday ? '—' : 'pick 1D') : null}
+          sub={data?.history.volume24h != null ? (onDex ? 'traded on Base, 24/7' : 'underlying, extended hours') : undefined}
         />
         <Stat label="Held by" value={data ? (holders ? `${holders.length} ITF${holders.length === 1 ? '' : 's'}` : '—') : null} />
         <Stat label="Value inside ITFs" value={data ? usd(heldValue, 0) : null} sub="at the onchain price" />
       </dl>
 
+      {HAS_DESK && s && !s.imported && data?.onchain?.listed !== false && (
+        <section className="space-y-6">
+          <SectionHead n="01" title="Trade" />
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,26rem)_1fr]">
+            <TradePanel stock={s} />
+            <div className="space-y-3 text-sm text-muted-foreground">
+              <p>
+                Buy {s.testSymbol} with {CASH_TOKEN.symbol} or sell it back, at the onchain price the protocol agent publishes. Your {CASH_TOKEN.symbol} is retired and
+                new {s.testSymbol} is issued to your wallet (and the other way round when you sell), so there is no order book and no counterparty to wait for.
+              </p>
+              <p>Trading pauses while the price is out of date. Your first trade in each direction asks your wallet to approve the amount, then to trade.</p>
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="space-y-6">
         <SectionHead
-          n="01"
+          n={HAS_DESK ? '02' : '01'}
           title="Price"
           aside={
             <div role="group" aria-label="Range" className="inline-flex rounded-lg border bg-card p-1 font-mono text-xs">
@@ -177,22 +224,40 @@ export default function StockDetailPage({ params }: { params: Promise<{ symbol: 
         ) : pts.length > 1 ? (
           <LineChart
             series={[{ id: 'px', name: data.history.ticker, color: 'var(--viz-1)', points: pts }]}
-            label={`${data.history.ticker} daily close in USD per token, ${fmtPct(change ?? 0, 2)} over the period`}
+            label={`${data.history.ticker} ${intraday ? 'price' : 'daily close'} in USD per token, ${fmtPct(change ?? 0, 2)} over the period`}
             formatY={(v) => fmtUsd(v, 2)}
-            height={280}
+            height={intraday && vol.length ? 320 : 280}
+            {...(INTRADAY_AXIS[range] ? { formatX: INTRADAY_AXIS[range], formatXLong: (t: number) => etLong.format(t * 1000) } : {})}
+            bars={vol.length ? { points: vol, name: 'Volume', format: (v) => fmtUsdCompact(v) } : undefined}
           />
         ) : (
           <p className="text-sm text-muted-foreground">{data.history.error ?? 'No market history for this ticker.'}</p>
         )}
         <p className="text-xs text-muted-foreground">
-          Daily close of the real-world {s?.kind === 'crypto' ? 'asset' : 'share'} ({data?.history.ticker ?? '…'})
-          {s?.multiplier && s.multiplier !== 1 ? ` × ${Number(s.multiplier.toFixed(4))} token multiplier` : ''}, from Yahoo Finance. For context only: the test token trades at the
-          onchain price above, which the protocol agent syncs on weekdays.
+          {onDex ? (
+            <>
+              Price and USD volume of the real {s?.symbol} token, which trades around the clock on Base ({data?.history.venue}, via GeckoTerminal), so nights and
+              weekends move too. Times are New York time.
+            </>
+          ) : intraday ? (
+            <>
+              {s?.kind === 'crypto' ? '24/7 price' : 'Pre-market, regular and after-hours price'} of {data?.history.ticker ?? '…'}
+              {s?.multiplier && s.multiplier !== 1 ? ` × ${Number(s.multiplier.toFixed(4))} token multiplier` : ''}, with USD volume, from Yahoo Finance
+              {s?.kind === 'crypto' ? '' : ': this token has no Base pool deep enough to chart around the clock'}. Times are New York time.
+            </>
+          ) : (
+            <>
+              Daily close of the real-world {s?.kind === 'crypto' ? 'asset' : 'share'} ({data?.history.ticker ?? '…'})
+              {s?.multiplier && s.multiplier !== 1 ? ` × ${Number(s.multiplier.toFixed(4))} token multiplier` : ''}, from Yahoo Finance.
+            </>
+          )}{' '}
+          For context only: the test token trades at the onchain price above, which the protocol agent syncs every hour, around the clock (from the Base market
+          outside US trading hours).
         </p>
       </section>
 
       <section className="space-y-6">
-        <SectionHead n="02" title="Held by" />
+        <SectionHead n={HAS_DESK ? '03' : '02'} title="Held by" />
         {!data ? (
           <div className="h-24 animate-pulse rounded bg-muted" />
         ) : holders === null ? (

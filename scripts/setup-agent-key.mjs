@@ -7,7 +7,7 @@
 // Roles granted to the agent, signed by DEPLOYER_PRIVATE_KEY (run locally, never on the server):
 //   - StockExchange.setAgentAuthorization(agent, true)  -> setPrices
 //   - flagship vault.setAgentAuthorization(agent, true) -> rebalance
-//   - ETFFactory.setDefaultAgent(agent)                 -> agent on ETFs created from now on
+//   - ETFFactory.setDefaultAgent(agent)                 -> agent on ITFs created from now on
 //   - MINT_ROLE on tUSDC and every stock token          -> /api/stocks/faucet
 // Once scripts/deploy-guards.mjs has run, the exchange-agent and MINT_ROLE grants are skipped: the agent prices
 // through the PriceGuard and the StockFaucet mints.

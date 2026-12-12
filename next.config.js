@@ -4,13 +4,18 @@ const nextConfig = {
   poweredByHeader: false,
 
   // Security headers (audit F-08). The dApp asks users to sign transactions, so it must never be framed.
-  // A full script CSP still needs testing against every Reown/WalletConnect origin before it can be enforced.
+  // script-src: scripts only from this origin. Reown/WalletConnect are bundled, not loaded from a CDN, so no third-party
+  // script host is needed; an injected <script src="https://evil..."> or eval() is refused. 'unsafe-inline' stays
+  // because the App Router streams its payload in inline scripts (and the theme script in layout.tsx); dropping it
+  // needs per-request nonces, which would make every page dynamic. 'unsafe-eval' only in dev (React refresh uses it).
   async headers() {
+    const scriptSrc = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", ...(process.env.NODE_ENV === 'development' ? ["'unsafe-eval'"] : [])];
+    const csp = [`script-src ${scriptSrc.join(' ')}`, "frame-ancestors 'none'", "base-uri 'self'", "object-src 'none'", "form-action 'self'"];
     return [
       {
         source: '/:path*',
         headers: [
-          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+          { key: 'Content-Security-Policy', value: csp.join('; ') },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

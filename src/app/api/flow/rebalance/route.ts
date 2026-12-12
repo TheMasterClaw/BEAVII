@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 /**
  * Legacy endpoint used by the ITF client: pushes live NAV onchain and calls StockBasketVault.rebalance()
  * on the flagship vault. Requires `Authorization: Bearer <STOCK_AGENT_SECRET|CRON_SECRET>`, like the
- * agent route. ETF managers rebalance their own vaults onchain from their wallet (rebalance() allows the owner).
+ * agent route. ITF managers rebalance their own vaults onchain from their wallet (rebalance() allows the owner).
  */
 export async function POST(request: NextRequest) {
   if (!IS_DEPLOYED) return NextResponse.json({ success: false, error: 'Base Sepolia vault not deployed' }, { status: 503 });

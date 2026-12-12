@@ -14,6 +14,7 @@ import { exchangeIface, getStockAgentSigner, getStockExchange, getStockVault, mu
 import { recordNavSnapshots } from '@/lib/nav-history/record';
 import { invalidateEtfCache } from '@/lib/etf-cache';
 import { withSignerLock } from '@/lib/signer-lock';
+import { pickStockPrice } from '@/lib/market-session';
 
 /**
  * True when the request carries `Authorization: Bearer <secret>` for either STOCK_AGENT_SECRET (manual/agent calls)
@@ -45,7 +46,7 @@ export function withAgentSigner<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Largest move (vs the current onchain price) pushed automatically. Prices are mint/redeem prices for every ETF, so
+ * Largest move (vs the current onchain price) pushed automatically. Prices are mint/redeem prices for every ITF, so
  * one bad tick from an upstream feed (Yahoo spark is unofficial) would let anyone mint or redeem at a wrong price.
  * Bigger moves (splits, real crashes) are held back and reported; push them with syncPrices({ force: true }).
  */
@@ -66,7 +67,8 @@ export async function syncPrices(opts: { force?: boolean } = {}) {
 /** Smallest crypto price pushed: the exchange uses 8 decimals, so below this one tick is over 1% of the price. */
 const MIN_CRYPTO_PRICE = 1e-6;
 
-type PriceRow = { address: string; symbol: string; price: number; source: 'nav' | 'market' | 'cmc' | 'dex' };
+type PriceRow = { address: string; symbol: string; price: number; source: 'nav' | 'market' | 'onchain' | 'cmc' | 'dex' };
+
 
 /** Imported tokens stop being priced (their price goes stale) while their deepest pool is under this. Half the import
  *  floor, so normal liquidity swings don't flap them on and off. */
@@ -77,7 +79,8 @@ const MIN_IMPORTED_LIQUIDITY_USD = 25_000;
 async function fetchLivePrices(): Promise<{ rows: PriceRow[]; errors: string[]; reference: Map<string, Reference> }> {
   const errors: string[] = [];
   const imported = await importedAssets.all().catch((e) => (errors.push(`imported: ${(e as Error).message}`), []));
-  const [stocks, cryptos, baseTokens, dex] = await Promise.all([
+  const stockTokens = STOCKS.filter((s) => s.address && s.mainnetAddress).map((s) => s.mainnetAddress);
+  const [stocks, cryptos, baseTokens, dex, stockDex] = await Promise.all([
     fetchAllStockPrices(0).catch((e) => (errors.push(`stocks: ${(e as Error).message}`), null)),
     CRYPTOS.length
       ? getQuotesById(CRYPTOS.map((c) => c.cmcId!).filter(Boolean)).catch((e) => (errors.push(`crypto: ${(e as Error).message}`), null))
@@ -88,7 +91,10 @@ async function fetchLivePrices(): Promise<{ rows: PriceRow[]; errors: string[]; 
     imported.length
       ? fetchDexMarkets(imported.map((a) => a.mainnetAddress)).catch((e) => (errors.push(`dex: ${(e as Error).message}`), null))
       : Promise.resolve(null),
+    // 24/7 price of the real stock tokens on Base, used outside the US regular session. Optional.
+    stockTokens.length ? fetchDexMarkets(stockTokens).catch((e) => (errors.push(`stock dex: ${(e as Error).message}`), null)) : Promise.resolve(null),
   ]);
+  const now = Date.now();
   const byMainnet = new Map((baseTokens ?? []).map((t) => [t.baseAddress, t]));
   const reference = new Map<string, Reference>();
   for (const s of STOCKS) {
@@ -97,8 +103,10 @@ async function fetchLivePrices(): Promise<{ rows: PriceRow[]; errors: string[]; 
   }
   const rows: PriceRow[] = [];
   for (const s of STOCKS) {
-    const p = stocks?.prices[s.symbol];
-    if (s.address && p && Number.isFinite(p.price) && p.price > 0) rows.push({ address: s.address, symbol: s.symbol, price: p.price, source: p.source });
+    if (!s.address) continue;
+    const d = s.mainnetAddress ? stockDex?.get(s.mainnetAddress.toLowerCase()) : undefined;
+    const p = pickStockPrice(stocks?.prices[s.symbol], d, now);
+    if (p) rows.push({ address: s.address, symbol: s.symbol, price: p.price, source: p.source });
   }
   for (const c of CRYPTOS) {
     const q = c.cmcId ? cryptos?.[c.cmcId] : undefined;
@@ -163,6 +171,7 @@ async function syncPricesUnlocked({ force = false }: { force?: boolean } = {}) {
     updated: rows.length,
     fromNav: count('nav'),
     fromMarket: count('market'),
+    fromOnchain: count('onchain'),
     fromCmc: count('cmc'),
     fromDex: count('dex'),
     sourceErrors: errors,

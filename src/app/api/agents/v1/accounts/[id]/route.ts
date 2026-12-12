@@ -11,9 +11,15 @@ export const maxDuration = 60;
 type Params = { params: Promise<{ id: string }> };
 
 export async function GET(_req: NextRequest, { params }: Params) {
-  const rec = await agentStore().get((await params).id);
-  if (!rec) return NextResponse.json({ error: 'not found' }, { status: 404 });
-  return NextResponse.json(await accountStatus(rec));
+  const { id } = await params;
+  try {
+    const rec = await agentStore().get(id);
+    if (!rec) return NextResponse.json({ error: 'not found' }, { status: 404 });
+    return NextResponse.json(await accountStatus(rec));
+  } catch (e) {
+    console.error(`GET /api/agents/v1/accounts/${id} failed`, e);
+    return NextResponse.json({ error: 'Could not load the agent, try again.' }, { status: 500 });
+  }
 }
 
 /**
@@ -66,7 +72,10 @@ export async function POST(req: NextRequest, { params }: Params) {
       }
     }
   } catch (e) {
-    const status = e instanceof OwnerAuthError ? 401 : e instanceof ToolError ? e.status : 500;
-    return NextResponse.json({ error: (e as Error).message }, { status });
+    // Auth and tool errors are written for the user; anything else is internal (store, RPC) and stays in the logs.
+    if (e instanceof OwnerAuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    if (e instanceof ToolError) return NextResponse.json({ error: e.message }, { status: e.status });
+    console.error(`POST /api/agents/v1/accounts/${id} failed`, e);
+    return NextResponse.json({ error: 'Agent action failed, try again.' }, { status: 500 });
   }
 }

@@ -7132,7 +7132,8 @@
       "marketCapUsd": 203060079262.77634,
       "priceUsd": 1660.8117901103221,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7149,7 +7150,8 @@
       "marketCapUsd": 173493466440.46005,
       "priceUsd": 0.9988243081060105,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7166,7 +7168,8 @@
       "marketCapUsd": 69221677606.4861,
       "priceUsd": 0.9998619591880129,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7183,7 +7186,8 @@
       "marketCapUsd": 7923692893.862542,
       "priceUsd": 2072.031201273465,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7200,7 +7204,8 @@
       "marketCapUsd": 6957440106.792523,
       "priceUsd": 9.072752657130124,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7217,7 +7222,8 @@
       "marketCapUsd": 6259313445.408823,
       "priceUsd": 0.9998664635750639,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7234,7 +7240,8 @@
       "marketCapUsd": 6180384794.638309,
       "priceUsd": 59474.737627742514,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7251,7 +7258,8 @@
       "marketCapUsd": 4934677840.901861,
       "priceUsd": 0.99974003217295,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7268,7 +7276,8 @@
       "marketCapUsd": 4319262966.033436,
       "priceUsd": 0.9996362519122426,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7285,7 +7294,8 @@
       "marketCapUsd": 3708594065.990148,
       "priceUsd": 1841.675385424282,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.243Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.243Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7302,7 +7312,8 @@
       "marketCapUsd": 2812921010.108022,
       "priceUsd": 0.9998964452560656,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7319,7 +7330,8 @@
       "marketCapUsd": 2158034692.4024577,
       "priceUsd": 183.9258245158307,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7336,7 +7348,8 @@
       "marketCapUsd": 2156484069.415342,
       "priceUsd": 0.0000036597848987477418,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -7353,7 +7366,8 @@
       "marketCapUsd": 1609174309.135696,
       "priceUsd": 1.1953290175812599,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7370,7 +7384,8 @@
       "marketCapUsd": 1246083545.1921637,
       "priceUsd": 25.125156244747924,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7387,7 +7402,8 @@
       "marketCapUsd": 1098314549.0815902,
       "priceUsd": 0.6406014588769641,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -7404,7 +7420,8 @@
       "marketCapUsd": 1084455401.6326797,
       "priceUsd": 1.9395602867506887,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7421,7 +7438,8 @@
       "marketCapUsd": 1018996114.6504155,
       "priceUsd": 0.02586330253777356,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -7438,7 +7456,8 @@
       "marketCapUsd": 1006705860.5675623,
       "priceUsd": 0.9981219541441164,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7455,7 +7474,8 @@
       "marketCapUsd": 981467677.417537,
       "priceUsd": 1.5521873740855272,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7472,7 +7492,8 @@
       "marketCapUsd": 869475622.4728477,
       "priceUsd": 1.112928796765245,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7489,7 +7510,8 @@
       "marketCapUsd": 736700913.6407504,
       "priceUsd": 93.87190158468965,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7506,7 +7528,8 @@
       "marketCapUsd": 706186736.0666232,
       "priceUsd": 59926.27511328196,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.116Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.116Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7523,7 +7546,8 @@
       "marketCapUsd": 553896933.9933414,
       "priceUsd": 1800.3064664792187,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7540,7 +7564,8 @@
       "marketCapUsd": 487324225.98094743,
       "priceUsd": 1.5381486516065945,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7557,7 +7582,8 @@
       "marketCapUsd": 472243922.3116725,
       "priceUsd": 0.05998893632886862,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -7574,7 +7600,8 @@
       "marketCapUsd": 459623098.3435168,
       "priceUsd": 1855.5209364848088,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7591,7 +7618,8 @@
       "marketCapUsd": 441168888.9537192,
       "priceUsd": 1.0900294967608088,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7608,7 +7636,8 @@
       "marketCapUsd": 403569459.28251714,
       "priceUsd": 59219.49905680934,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.071Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.071Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7625,7 +7654,8 @@
       "marketCapUsd": 399094855.3266545,
       "priceUsd": 0.41341985324147146,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7642,7 +7672,8 @@
       "marketCapUsd": 355977541.7103111,
       "priceUsd": 0.37305200036393854,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7659,7 +7690,8 @@
       "marketCapUsd": 339215942.7644682,
       "priceUsd": 1898.2231402928467,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.116Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.116Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7676,7 +7708,8 @@
       "marketCapUsd": 310693670.1629258,
       "priceUsd": 0.38347005226174324,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7693,7 +7726,8 @@
       "marketCapUsd": 272086015.0466113,
       "priceUsd": 0.17118062184979801,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7710,7 +7744,8 @@
       "marketCapUsd": 251942786.823609,
       "priceUsd": 0.2706172467989701,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7727,7 +7762,8 @@
       "marketCapUsd": 235032625.24416733,
       "priceUsd": 0.22755654366008432,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.071Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.071Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7744,7 +7780,8 @@
       "marketCapUsd": 231402460.24014395,
       "priceUsd": 0.3511142381179938,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7761,7 +7798,8 @@
       "marketCapUsd": 228224193.00373468,
       "priceUsd": 59309.2340148693,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.116Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.116Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7778,7 +7816,8 @@
       "marketCapUsd": 206218548.3616371,
       "priceUsd": 59806.802508793895,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.176Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.176Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7795,7 +7834,8 @@
       "marketCapUsd": 201641263.8322218,
       "priceUsd": 0.002154380422577014,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7812,7 +7852,8 @@
       "marketCapUsd": 184896606.10753334,
       "priceUsd": 0.000002101234363341531,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -7829,7 +7870,8 @@
       "marketCapUsd": 169104370.46650586,
       "priceUsd": 0.002941665114491304,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7846,7 +7888,8 @@
       "marketCapUsd": 164845564.28431386,
       "priceUsd": 59001.32109223968,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7863,7 +7906,8 @@
       "marketCapUsd": 159613332.33190432,
       "priceUsd": 0.2456188443085478,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7880,7 +7924,8 @@
       "marketCapUsd": 153510990.6312695,
       "priceUsd": 0.9998009840242206,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7897,7 +7942,8 @@
       "marketCapUsd": 153182434.1718751,
       "priceUsd": 0.9374157080306837,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.071Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.071Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7914,7 +7960,8 @@
       "marketCapUsd": 137442483.7175776,
       "priceUsd": 0.9971785989029152,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7931,7 +7978,8 @@
       "marketCapUsd": 133175808.87003505,
       "priceUsd": 0.0032963348559526557,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7948,7 +7996,8 @@
       "marketCapUsd": 132094978.26392232,
       "priceUsd": 1.5782523063218272,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7965,7 +8014,8 @@
       "marketCapUsd": 131249991.47304903,
       "priceUsd": 0.13124999147304903,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7982,7 +8032,8 @@
       "marketCapUsd": 125983938.1931624,
       "priceUsd": 0.2519678763863248,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -7999,7 +8050,8 @@
       "marketCapUsd": 123014431.0793742,
       "priceUsd": 0.33503562233569106,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8016,7 +8068,8 @@
       "marketCapUsd": 109800704.15515685,
       "priceUsd": 18.032302277680262,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8033,7 +8086,8 @@
       "marketCapUsd": 108894563.13576508,
       "priceUsd": 0.36097645318148963,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8050,7 +8104,8 @@
       "marketCapUsd": 107792598.11650671,
       "priceUsd": 0.10145180359087383,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8067,7 +8122,8 @@
       "marketCapUsd": 99384855.38615458,
       "priceUsd": 0.051165474475584456,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8084,7 +8140,8 @@
       "marketCapUsd": 98303590.00073597,
       "priceUsd": 0.03346346045136726,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8101,7 +8158,8 @@
       "marketCapUsd": 90785258.021115,
       "priceUsd": 0.35882631926721037,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8118,7 +8176,8 @@
       "marketCapUsd": 90697630.65234691,
       "priceUsd": 1.0002957410379578,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8135,7 +8194,8 @@
       "marketCapUsd": 90170045.83744186,
       "priceUsd": 0.008477268003000603,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8152,7 +8212,8 @@
       "marketCapUsd": 85336542.04118145,
       "priceUsd": 0.22692491800677048,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8169,7 +8230,8 @@
       "marketCapUsd": 81775546.67419447,
       "priceUsd": 0.06948031670285701,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8186,7 +8248,8 @@
       "marketCapUsd": 81731964.40942986,
       "priceUsd": 0.602743100364527,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8203,7 +8266,8 @@
       "marketCapUsd": 81449127.01183845,
       "priceUsd": 0.5090570438239903,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8220,7 +8284,8 @@
       "marketCapUsd": 77785514.10943042,
       "priceUsd": 0.054523274454112126,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8237,7 +8302,8 @@
       "marketCapUsd": 77746674.47360356,
       "priceUsd": 0.010097416189895677,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8254,7 +8320,8 @@
       "marketCapUsd": 76785789.36502257,
       "priceUsd": 0.0012275282666442714,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8271,7 +8338,8 @@
       "marketCapUsd": 74621959.17714205,
       "priceUsd": 0.11372479347784162,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8288,7 +8356,8 @@
       "marketCapUsd": 73617633.65801924,
       "priceUsd": 1916.311072933317,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8305,7 +8374,8 @@
       "marketCapUsd": 71048687.68536662,
       "priceUsd": 1803.1063252348813,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.176Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.176Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8322,7 +8392,8 @@
       "marketCapUsd": 68798516.07467894,
       "priceUsd": 3.707012903553561,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8339,7 +8410,8 @@
       "marketCapUsd": 61783476.55860372,
       "priceUsd": 0.008990934755546489,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8356,7 +8428,8 @@
       "marketCapUsd": 58016901.95797902,
       "priceUsd": 0.09797464542527837,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8373,7 +8446,8 @@
       "marketCapUsd": 56544671.703468435,
       "priceUsd": 0.09804693784179376,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8390,7 +8464,8 @@
       "marketCapUsd": 55117038.35043515,
       "priceUsd": 0.027558519175217577,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8407,7 +8482,8 @@
       "marketCapUsd": 54152483.40098623,
       "priceUsd": 0.02058670806477877,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8424,7 +8500,8 @@
       "marketCapUsd": 50970656.28946472,
       "priceUsd": 0.008552861437224543,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8441,7 +8518,8 @@
       "marketCapUsd": 49153391.01890734,
       "priceUsd": 0.10373059610620163,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8458,7 +8536,8 @@
       "marketCapUsd": 48016341.05415696,
       "priceUsd": 0.1039960989397965,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8475,7 +8554,8 @@
       "marketCapUsd": 45403392.65484481,
       "priceUsd": 2.477388488105802,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8492,7 +8572,8 @@
       "marketCapUsd": 44602497.51792862,
       "priceUsd": 0.00015785126236967612,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8509,7 +8590,8 @@
       "marketCapUsd": 41740762.34054913,
       "priceUsd": 0.14552178194748894,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8526,7 +8608,8 @@
       "marketCapUsd": 41359695.657124475,
       "priceUsd": 1.56087451237432,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8543,7 +8626,8 @@
       "marketCapUsd": 40450899.18413366,
       "priceUsd": 1.1936965987533898,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8560,7 +8644,8 @@
       "marketCapUsd": 38870219.08301696,
       "priceUsd": 0.030882644708180085,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8577,7 +8662,8 @@
       "marketCapUsd": 37209801.89241312,
       "priceUsd": 2.2560562538159648,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8594,7 +8680,8 @@
       "marketCapUsd": 36982216.239890724,
       "priceUsd": 0.15320595903604628,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8611,7 +8698,8 @@
       "marketCapUsd": 36924477.82680764,
       "priceUsd": 0.014492210596260154,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8628,7 +8716,8 @@
       "marketCapUsd": 35374949.01845124,
       "priceUsd": 0.14370932714536783,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8645,7 +8734,8 @@
       "marketCapUsd": 34056788.88720293,
       "priceUsd": 0.014199046538934886,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8662,7 +8752,8 @@
       "marketCapUsd": 33474780.28646617,
       "priceUsd": 0.0000795775491783305,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8679,7 +8770,8 @@
       "marketCapUsd": 33357484.209288523,
       "priceUsd": 0.033357484209288524,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8696,7 +8788,8 @@
       "marketCapUsd": 32706096.90827784,
       "priceUsd": 1.090203230275928,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8713,7 +8806,8 @@
       "marketCapUsd": 32392506.398640633,
       "priceUsd": 1.2227534554219843,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -8730,7 +8824,8 @@
       "marketCapUsd": 31712000.36656675,
       "priceUsd": 0.11049760576816015,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -8747,7 +8842,8 @@
       "marketCapUsd": 31337655.420444082,
       "priceUsd": 0.0027821565919533445,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8764,7 +8860,8 @@
       "marketCapUsd": 30827578.376384944,
       "priceUsd": 0.11223859969248993,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8781,7 +8878,8 @@
       "marketCapUsd": 30148618.08289946,
       "priceUsd": 0.003042376972002192,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8798,7 +8896,8 @@
       "marketCapUsd": 29436341.864469882,
       "priceUsd": 0.043286616928098876,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8815,7 +8914,8 @@
       "marketCapUsd": 28593299.77282603,
       "priceUsd": 0.11184695487086653,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8832,7 +8932,8 @@
       "marketCapUsd": 28232865.246123124,
       "priceUsd": 0.05986370881907189,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8849,7 +8950,8 @@
       "marketCapUsd": 27386009.868877288,
       "priceUsd": 0.3245733856306655,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8866,7 +8968,8 @@
       "marketCapUsd": 26755697.834571227,
       "priceUsd": 0.005628496332104274,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8883,7 +8986,8 @@
       "marketCapUsd": 26431556.893385258,
       "priceUsd": 0.08459451718158188,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -8900,7 +9004,8 @@
       "marketCapUsd": 26168000.947899375,
       "priceUsd": 1.004116764844241,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8917,7 +9022,8 @@
       "marketCapUsd": 26018851.090825792,
       "priceUsd": 1.3072973248765687,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8934,7 +9040,8 @@
       "marketCapUsd": 24497357.677740667,
       "priceUsd": 0.03805428029934869,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8951,7 +9058,8 @@
       "marketCapUsd": 24447201.581472915,
       "priceUsd": 0.008598077934209972,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8968,7 +9076,8 @@
       "marketCapUsd": 24335515.573010508,
       "priceUsd": 0.06139111193974473,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -8985,7 +9094,8 @@
       "marketCapUsd": 23487934.70368454,
       "priceUsd": 0.015658623135789692,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9002,7 +9112,8 @@
       "marketCapUsd": 23407567.653709993,
       "priceUsd": 0.011593359906525227,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9019,7 +9130,8 @@
       "marketCapUsd": 22975720.480233744,
       "priceUsd": 0.0024692682015590205,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9036,7 +9148,8 @@
       "marketCapUsd": 22669846.736367956,
       "priceUsd": 0.0024011187300064757,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9053,7 +9166,8 @@
       "marketCapUsd": 22376961.75747312,
       "priceUsd": 0.11160579430161156,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9070,7 +9184,8 @@
       "marketCapUsd": 22348308.995059367,
       "priceUsd": 0.22348308995059366,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9087,7 +9202,8 @@
       "marketCapUsd": 22096329.591040153,
       "priceUsd": 0.08317564561057846,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9104,7 +9220,8 @@
       "marketCapUsd": 21992080.88751971,
       "priceUsd": 0.004557944225392686,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9121,7 +9238,8 @@
       "marketCapUsd": 21942765.205631543,
       "priceUsd": 0.0645288138954162,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9138,7 +9256,8 @@
       "marketCapUsd": 20858591.757478442,
       "priceUsd": 0.04905705760834392,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -9155,7 +9274,8 @@
       "marketCapUsd": 20348405.25815471,
       "priceUsd": 0.00020473292341437546,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9172,7 +9292,8 @@
       "marketCapUsd": 20258818.01358523,
       "priceUsd": 0.5446935582164915,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9189,7 +9310,8 @@
       "marketCapUsd": 20051027.673645407,
       "priceUsd": 0.0044856885185975606,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9206,7 +9328,8 @@
       "marketCapUsd": 19625572.41827803,
       "priceUsd": 0.000046651550573371166,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9223,7 +9346,8 @@
       "marketCapUsd": 19425636.67290192,
       "priceUsd": 0.020768651933781464,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9240,7 +9364,8 @@
       "marketCapUsd": 19379583.095355995,
       "priceUsd": 0.0705609549626319,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9257,7 +9382,8 @@
       "marketCapUsd": 19171839.383031726,
       "priceUsd": 0.0004129051392784587,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9274,7 +9400,8 @@
       "marketCapUsd": 18928329.779240098,
       "priceUsd": 0.0197527026554119,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9291,7 +9418,8 @@
       "marketCapUsd": 18176166.315790486,
       "priceUsd": 0.008391609934297386,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9308,7 +9436,8 @@
       "marketCapUsd": 18119676.184093524,
       "priceUsd": 0.004141600297135594,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9325,7 +9454,8 @@
       "marketCapUsd": 17784395.59795114,
       "priceUsd": 0.038118788374180264,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9342,7 +9472,8 @@
       "marketCapUsd": 17020195.729117867,
       "priceUsd": 0.02282672996012166,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9359,7 +9490,8 @@
       "marketCapUsd": 16727565.943972819,
       "priceUsd": 0.0013956590057441758,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9376,7 +9508,8 @@
       "marketCapUsd": 16560630.132206984,
       "priceUsd": 0.04107697575611676,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9393,7 +9526,8 @@
       "marketCapUsd": 16459894.136717353,
       "priceUsd": 0.050972576443461766,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9410,7 +9544,8 @@
       "marketCapUsd": 16302184.000992544,
       "priceUsd": 0.11165879452734619,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9427,7 +9562,8 @@
       "marketCapUsd": 16216565.965503458,
       "priceUsd": 1.0601566804806446,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.116Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.116Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9444,7 +9580,8 @@
       "marketCapUsd": 16056470.349962823,
       "priceUsd": 0.008500991809951647,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9461,7 +9598,8 @@
       "marketCapUsd": 16003189.78304545,
       "priceUsd": 0.0004532402955534561,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9478,7 +9616,8 @@
       "marketCapUsd": 15853293.68231247,
       "priceUsd": 0.1929527094159308,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -9495,7 +9634,8 @@
       "marketCapUsd": 15502935.12230488,
       "priceUsd": 0.012620942827618251,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9512,7 +9652,8 @@
       "marketCapUsd": 15323136.351882696,
       "priceUsd": 0.0006535906076922161,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9529,7 +9670,8 @@
       "marketCapUsd": 14485641.267959109,
       "priceUsd": 0.06001978202542217,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9546,7 +9688,8 @@
       "marketCapUsd": 14421456.307620045,
       "priceUsd": 0.0272346599941674,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9563,7 +9706,8 @@
       "marketCapUsd": 14004550.766360316,
       "priceUsd": 0.011531860185804021,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9580,7 +9724,8 @@
       "marketCapUsd": 13933152.763824018,
       "priceUsd": 0.018632568184347373,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9597,7 +9742,8 @@
       "marketCapUsd": 13668545.316525787,
       "priceUsd": 0.015548061788951576,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9614,7 +9760,8 @@
       "marketCapUsd": 13637147.429214573,
       "priceUsd": 0.026966499449445173,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9631,7 +9778,8 @@
       "marketCapUsd": 13497172.241674775,
       "priceUsd": 0.0539886889666991,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9648,7 +9796,8 @@
       "marketCapUsd": 13038360.432312388,
       "priceUsd": 0.13190050558977112,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9665,7 +9814,8 @@
       "marketCapUsd": 12951272.50947436,
       "priceUsd": 0.3342289657469557,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9682,7 +9832,8 @@
       "marketCapUsd": 12823157.631007269,
       "priceUsd": 760.1498095377631,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.071Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.071Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9699,7 +9850,8 @@
       "marketCapUsd": 12794472.855881298,
       "priceUsd": 0.06912639511879412,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9716,7 +9868,8 @@
       "marketCapUsd": 12753730.28714131,
       "priceUsd": 0.0030822551099363824,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9733,7 +9886,8 @@
       "marketCapUsd": 12597141.255075837,
       "priceUsd": 0.0053041322031583205,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9750,7 +9904,8 @@
       "marketCapUsd": 12524391.6314675,
       "priceUsd": 0.019210037335370727,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9767,7 +9922,8 @@
       "marketCapUsd": 12425651.077176105,
       "priceUsd": 0.012439149203690589,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9784,7 +9940,8 @@
       "marketCapUsd": 12371234.38085028,
       "priceUsd": 0.773995775066904,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9801,7 +9958,8 @@
       "marketCapUsd": 11833725.874734132,
       "priceUsd": 0.0014449523028601942,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9818,7 +9976,8 @@
       "marketCapUsd": 11531680.016874213,
       "priceUsd": 0.03021233559467958,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9835,7 +9994,8 @@
       "marketCapUsd": 11343237.749876678,
       "priceUsd": 0.002151461555645847,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9852,7 +10012,8 @@
       "marketCapUsd": 11313975.577623824,
       "priceUsd": 0.0261699706620721,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9869,7 +10030,8 @@
       "marketCapUsd": 11264983.304866409,
       "priceUsd": 0.012892068069777475,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9886,7 +10048,8 @@
       "marketCapUsd": 11179662.469683886,
       "priceUsd": 0.011179662469683885,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -9903,7 +10066,8 @@
       "marketCapUsd": 11131884.139010891,
       "priceUsd": 0.03915413531480176,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9920,7 +10084,8 @@
       "marketCapUsd": 11039960.776687158,
       "priceUsd": 0.03604545564571798,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9937,7 +10102,8 @@
       "marketCapUsd": 10632111.923015445,
       "priceUsd": 10.780044144585347,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9954,7 +10120,8 @@
       "marketCapUsd": 10599670.26503093,
       "priceUsd": 0.003081380234976683,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9971,7 +10138,8 @@
       "marketCapUsd": 10542939.236240624,
       "priceUsd": 0.0013162858785548586,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -9988,7 +10156,8 @@
       "marketCapUsd": 10005620.903248535,
       "priceUsd": 0.010007640895525093,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10005,7 +10174,8 @@
       "marketCapUsd": 9849368.332687829,
       "priceUsd": 0.0780657018407506,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10022,7 +10192,8 @@
       "marketCapUsd": 9465926.990029609,
       "priceUsd": 0.03779263663935992,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10039,7 +10210,8 @@
       "marketCapUsd": 9283352.629657295,
       "priceUsd": 0.05167528339366375,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10056,7 +10228,8 @@
       "marketCapUsd": 8996775.408043794,
       "priceUsd": 0.03598710163217518,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10073,7 +10246,8 @@
       "marketCapUsd": 8764052.540710457,
       "priceUsd": 0.00008880861821698575,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10090,7 +10264,8 @@
       "marketCapUsd": 8697244.90088888,
       "priceUsd": 0.010536779080909473,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -10107,7 +10282,8 @@
       "marketCapUsd": 8556484.11668516,
       "priceUsd": 0.027163441640270347,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -10124,7 +10300,8 @@
       "marketCapUsd": 8481528.803301012,
       "priceUsd": 1.702100486189545,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10141,7 +10318,8 @@
       "marketCapUsd": 8361687.2940375,
       "priceUsd": 0.83616872940375,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10158,7 +10336,8 @@
       "marketCapUsd": 8172317.003261931,
       "priceUsd": 0.008275996746717114,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10175,7 +10354,8 @@
       "marketCapUsd": 8129548.801224678,
       "priceUsd": 0.006518888143126897,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10192,7 +10372,8 @@
       "marketCapUsd": 7980087.632063332,
       "priceUsd": 0.08610741992074505,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -10209,7 +10390,8 @@
       "marketCapUsd": 7941325.7073681755,
       "priceUsd": 0.006776197354831776,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10219,14 +10401,16 @@
       "name": "Balancer",
       "slug": "balancer",
       "address": "0xb200000000000000000000D7a11cd4e6fB0B4EA5",
-      "mainnetAddress": "0x7c6b91D9Be155A6Db01f749217d76fF02A7227F2",
+      "mainnetAddress": "0x4158734D47Fc9692176B5085E0F52ee0Da5d47F1",
       "decimals": 18,
       "iconUrl": "https://s2.coinmarketcap.com/static/img/coins/64x64/5728.png",
       "cmcRank": 946,
       "marketCapUsd": 7936843.796520188,
       "priceUsd": 0.1137264211024842,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "cmcMainnetAddress": "0x7c6b91D9Be155A6Db01f749217d76fF02A7227F2",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10243,7 +10427,8 @@
       "marketCapUsd": 7923166.438024803,
       "priceUsd": 0.05111720282596647,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10260,7 +10445,8 @@
       "marketCapUsd": 7882191.252069511,
       "priceUsd": 0.1444089867364686,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10277,7 +10463,8 @@
       "marketCapUsd": 7671353.787005134,
       "priceUsd": 0.0026697378682434803,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -10294,7 +10481,8 @@
       "marketCapUsd": 7643336.079615749,
       "priceUsd": 0.010529157514817202,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10311,7 +10499,8 @@
       "marketCapUsd": 7569571.188870157,
       "priceUsd": 0.03343774955096352,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10328,7 +10517,8 @@
       "marketCapUsd": 7562434.632721028,
       "priceUsd": 0.005461539826103308,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10345,7 +10535,8 @@
       "marketCapUsd": 7449087.787040444,
       "priceUsd": 0.05795045110758544,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10362,7 +10553,8 @@
       "marketCapUsd": 7445572.322237862,
       "priceUsd": 0.04630331046167825,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10379,7 +10571,8 @@
       "marketCapUsd": 7369072.7748935865,
       "priceUsd": 0.808069958373523,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10396,7 +10589,8 @@
       "marketCapUsd": 7351615.213260904,
       "priceUsd": 0.7891886043186309,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10413,7 +10607,8 @@
       "marketCapUsd": 7329973.591203817,
       "priceUsd": 0.000742594251822949,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10430,7 +10625,8 @@
       "marketCapUsd": 7301061.557117249,
       "priceUsd": 0.013142178813892035,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10447,7 +10643,8 @@
       "marketCapUsd": 7248024.964202202,
       "priceUsd": 0.35201675396805254,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -10464,7 +10661,8 @@
       "marketCapUsd": 7237439.9911703,
       "priceUsd": 0.005907901781903261,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10481,7 +10679,8 @@
       "marketCapUsd": 7194101.410962423,
       "priceUsd": 0.007725389373779623,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10498,7 +10697,8 @@
       "marketCapUsd": 7067850.958159499,
       "priceUsd": 0.2999141130943339,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -10515,7 +10715,8 @@
       "marketCapUsd": 6431493.036586117,
       "priceUsd": 0.007807211048477103,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10532,7 +10733,8 @@
       "marketCapUsd": 6331586.164320812,
       "priceUsd": 0.022413454253730727,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10549,7 +10751,8 @@
       "marketCapUsd": 6089431.06765503,
       "priceUsd": 0.00405962071177002,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10566,7 +10769,8 @@
       "marketCapUsd": 6049176.1461997405,
       "priceUsd": 0.007730730102156829,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -10583,7 +10787,8 @@
       "marketCapUsd": 5984545.071812964,
       "priceUsd": 0.24577338553678826,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10600,7 +10805,8 @@
       "marketCapUsd": 5919760.278280523,
       "priceUsd": 0.6472933051077009,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10617,7 +10823,8 @@
       "marketCapUsd": 5913950.1627999805,
       "priceUsd": 0.0006024947462491862,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10634,7 +10841,8 @@
       "marketCapUsd": 5885385.890690334,
       "priceUsd": 0.013019613956272229,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10651,7 +10859,8 @@
       "marketCapUsd": 5719572.623795815,
       "priceUsd": 0.19181121697651238,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10668,7 +10877,8 @@
       "marketCapUsd": 5576723.938462888,
       "priceUsd": 0.03895524678694909,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10685,7 +10895,8 @@
       "marketCapUsd": 5535729.0534949815,
       "priceUsd": 0.022142916213979926,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10702,7 +10913,8 @@
       "marketCapUsd": 5520318.01132729,
       "priceUsd": 0.0008288709146819548,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10719,7 +10931,8 @@
       "marketCapUsd": 5485772.533007233,
       "priceUsd": 0.008754739104790861,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10736,7 +10949,8 @@
       "marketCapUsd": 5385168.327547712,
       "priceUsd": 0.3009026685975023,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10753,7 +10967,8 @@
       "marketCapUsd": 5258640.6562113045,
       "priceUsd": 0.14699681413050683,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10770,7 +10985,8 @@
       "marketCapUsd": 5255811.517409469,
       "priceUsd": 0.010809842082780697,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10787,7 +11003,8 @@
       "marketCapUsd": 5250029.5733994,
       "priceUsd": 0.031278682810565644,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10804,7 +11021,8 @@
       "marketCapUsd": 5233009.1325147515,
       "priceUsd": 0.012440136533219502,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10821,7 +11039,8 @@
       "marketCapUsd": 5188848.119752975,
       "priceUsd": 0.007304005494655861,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10838,7 +11057,8 @@
       "marketCapUsd": 5188652.330104292,
       "priceUsd": 0.004131794440769855,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10855,7 +11075,8 @@
       "marketCapUsd": 5130920.268565676,
       "priceUsd": 0.0051369015524033515,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10872,7 +11093,8 @@
       "marketCapUsd": 5071793.314275269,
       "priceUsd": 0.0012291148174126193,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10889,7 +11111,8 @@
       "marketCapUsd": 4941396.414588852,
       "priceUsd": 0.06013556099219739,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -10906,7 +11129,8 @@
       "marketCapUsd": 4893844.435996763,
       "priceUsd": 116.24333577189462,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10923,7 +11147,8 @@
       "marketCapUsd": 4844946.809742074,
       "priceUsd": 1.1904422226205997,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10940,7 +11165,8 @@
       "marketCapUsd": 4840199.6284955125,
       "priceUsd": 0.004840199872189703,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10957,7 +11183,8 @@
       "marketCapUsd": 4756221.043528902,
       "priceUsd": 0.9980562208371982,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10974,7 +11201,8 @@
       "marketCapUsd": 4714879.61115231,
       "priceUsd": 65.95181330269743,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -10991,7 +11219,8 @@
       "marketCapUsd": 4534276.210989018,
       "priceUsd": 0.002300794951434106,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11008,7 +11237,8 @@
       "marketCapUsd": 4439568.123028097,
       "priceUsd": 0.11126076668228546,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11025,7 +11255,8 @@
       "marketCapUsd": 3984330.048059423,
       "priceUsd": 0.0009105250438016416,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11042,7 +11273,8 @@
       "marketCapUsd": 3859184.038612404,
       "priceUsd": 0.013488111218257716,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11059,7 +11291,8 @@
       "marketCapUsd": 3839667.7674724734,
       "priceUsd": 0.6541929503711628,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11076,7 +11309,8 @@
       "marketCapUsd": 3790093.2250247826,
       "priceUsd": 0.00037900932250247826,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11093,7 +11327,8 @@
       "marketCapUsd": 3750063.9188871444,
       "priceUsd": 0.3884186989017236,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11110,7 +11345,8 @@
       "marketCapUsd": 3670620.36739917,
       "priceUsd": 0.01387724222217297,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11127,7 +11363,8 @@
       "marketCapUsd": 3658061.744582143,
       "priceUsd": 0.21985427355534154,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11144,7 +11381,8 @@
       "marketCapUsd": 3570052.992749568,
       "priceUsd": 0.0198336277374976,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11161,7 +11399,8 @@
       "marketCapUsd": 3484087.8407403403,
       "priceUsd": 0.18857656647428844,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11178,7 +11417,8 @@
       "marketCapUsd": 3480343.5883213575,
       "priceUsd": 0.00005146970976462746,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11195,7 +11435,8 @@
       "marketCapUsd": 3380947.524354788,
       "priceUsd": 0.007816966789352977,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11212,7 +11453,8 @@
       "marketCapUsd": 3272114.096089826,
       "priceUsd": 0.0059925426834344635,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11229,7 +11471,8 @@
       "marketCapUsd": 3157415.9597029756,
       "priceUsd": 0.999404247182994,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.198Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.198Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11246,7 +11489,8 @@
       "marketCapUsd": 3145896.7307310156,
       "priceUsd": 0.059603338451090886,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -11263,7 +11507,8 @@
       "marketCapUsd": 3065818.9146313244,
       "priceUsd": 43.47598297935223,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11280,7 +11525,8 @@
       "marketCapUsd": 3059505.5902884817,
       "priceUsd": 0.11717959614983688,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11297,7 +11543,8 @@
       "marketCapUsd": 3039774.768068452,
       "priceUsd": 0.21287638334849865,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11314,7 +11561,8 @@
       "marketCapUsd": 2979602.0381999854,
       "priceUsd": 0.19372856073067932,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11331,7 +11579,8 @@
       "marketCapUsd": 2933016.9725611196,
       "priceUsd": 0.20112993158627787,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11348,7 +11597,8 @@
       "marketCapUsd": 2865320.0608334285,
       "priceUsd": 0.000008480068072761686,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11365,7 +11615,8 @@
       "marketCapUsd": 2836414.65374554,
       "priceUsd": 2.83641465374554,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11382,7 +11633,8 @@
       "marketCapUsd": 2815193.2070092903,
       "priceUsd": 0.006221421355711251,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11399,7 +11651,8 @@
       "marketCapUsd": 2731947.4480255414,
       "priceUsd": 0.011050651727251538,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11416,7 +11669,8 @@
       "marketCapUsd": 2682533.4546412523,
       "priceUsd": 0.01568312932328557,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11433,7 +11687,8 @@
       "marketCapUsd": 2655286.3985037683,
       "priceUsd": 0.004204586719871241,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11450,7 +11705,8 @@
       "marketCapUsd": 2653194.3750938247,
       "priceUsd": 120.29552257442866,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11467,7 +11723,8 @@
       "marketCapUsd": 2555208.024995918,
       "priceUsd": 0.014989766719522367,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11484,7 +11741,8 @@
       "marketCapUsd": 2548637.5891717426,
       "priceUsd": 0.09891953429707681,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11501,7 +11759,8 @@
       "marketCapUsd": 2448782.05174289,
       "priceUsd": 0.0028837175163833,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11518,7 +11777,8 @@
       "marketCapUsd": 2433397.595557416,
       "priceUsd": 0.04613268306069976,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11535,7 +11795,8 @@
       "marketCapUsd": 2412292.2192158652,
       "priceUsd": 0.011487105805789835,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11552,7 +11813,8 @@
       "marketCapUsd": 2398427.937814966,
       "priceUsd": 0.006997088240603303,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11569,7 +11831,8 @@
       "marketCapUsd": 2333863.0593660725,
       "priceUsd": 0.25719375444975406,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11586,7 +11849,8 @@
       "marketCapUsd": 2220351.1473913146,
       "priceUsd": 0.001965429368420757,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11603,7 +11867,8 @@
       "marketCapUsd": 2216388.3586307275,
       "priceUsd": 0.0022163883586307277,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11620,7 +11885,8 @@
       "marketCapUsd": 2095917.2609099606,
       "priceUsd": 0.01040821633724642,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11637,7 +11903,8 @@
       "marketCapUsd": 2087530.2893973382,
       "priceUsd": 0.01586285127933911,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11654,7 +11921,8 @@
       "marketCapUsd": 2075100.644202323,
       "priceUsd": 0.0116578687876535,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11671,7 +11939,8 @@
       "marketCapUsd": 2070859.6318440463,
       "priceUsd": 0.0039023931446781233,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11688,7 +11957,8 @@
       "marketCapUsd": 2045249.0868319531,
       "priceUsd": 0.06087050853666527,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11705,7 +11975,8 @@
       "marketCapUsd": 2023255.971847739,
       "priceUsd": 0.15411942872937173,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11722,7 +11993,8 @@
       "marketCapUsd": 1967563.7866018284,
       "priceUsd": 0.004323067446332053,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11739,7 +12011,8 @@
       "marketCapUsd": 1954893.7054518126,
       "priceUsd": 0.0015749238366641835,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11756,7 +12029,8 @@
       "marketCapUsd": 1954256.6274371424,
       "priceUsd": 0.002890240863156237,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -11773,7 +12047,8 @@
       "marketCapUsd": 1822272.2799333192,
       "priceUsd": 0.000165661456468211,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11790,7 +12065,8 @@
       "marketCapUsd": 1804948.827782439,
       "priceUsd": 0.00970715997347817,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.037Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.037Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11807,7 +12083,8 @@
       "marketCapUsd": 1764553.1271974668,
       "priceUsd": 0.09054131381863947,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11824,7 +12101,8 @@
       "marketCapUsd": 1760664.3593476198,
       "priceUsd": 0.09366497940108738,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11841,7 +12119,8 @@
       "marketCapUsd": 1739456.9548647518,
       "priceUsd": 0.007910859598080622,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11858,7 +12137,8 @@
       "marketCapUsd": 1733840.3211626757,
       "priceUsd": 0.015161756567457137,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.115Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.115Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11875,7 +12155,8 @@
       "marketCapUsd": 1698942.243823838,
       "priceUsd": 0.001698942243823838,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11892,7 +12173,8 @@
       "marketCapUsd": 1683209.8314528987,
       "priceUsd": 0.0017012480849388453,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11909,7 +12191,8 @@
       "marketCapUsd": 1655508.4224310333,
       "priceUsd": 0.0000017455285645172728,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11926,7 +12209,8 @@
       "marketCapUsd": 1621884.572892,
       "priceUsd": 0.7004,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11943,7 +12227,8 @@
       "marketCapUsd": 1509888.7810919432,
       "priceUsd": 0.0015100152687045863,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11960,7 +12245,8 @@
       "marketCapUsd": 1506713.1184184793,
       "priceUsd": 0.0035292886273714063,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11977,7 +12263,8 @@
       "marketCapUsd": 1468479.4142486972,
       "priceUsd": 0.002371039209365725,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -11994,7 +12281,8 @@
       "marketCapUsd": 1410296.186352455,
       "priceUsd": 0.0034393552099287713,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12011,7 +12299,8 @@
       "marketCapUsd": 1345802.6523174515,
       "priceUsd": 0.00008324576879743455,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.106Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.106Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12028,7 +12317,8 @@
       "marketCapUsd": 1313699.8577368509,
       "priceUsd": 0.003408319894298104,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12045,7 +12335,8 @@
       "marketCapUsd": 1298728.5626303004,
       "priceUsd": 0.940192702226499,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12062,7 +12353,8 @@
       "marketCapUsd": 1291564.6572049062,
       "priceUsd": 0.015512922803331837,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "unverified"
     },
     {
       "kind": "crypto",
@@ -12079,7 +12371,8 @@
       "marketCapUsd": 1257123.9900452043,
       "priceUsd": 0.0014023233642391998,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.185Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.185Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12096,7 +12389,8 @@
       "marketCapUsd": 1236750.691913242,
       "priceUsd": 0.00414655696710865,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12113,7 +12407,8 @@
       "marketCapUsd": 1222719.2097957383,
       "priceUsd": 0.004990690652227503,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.162Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.162Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12130,7 +12425,8 @@
       "marketCapUsd": 1173550.7184441346,
       "priceUsd": 0.022834029433594315,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.276Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.276Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12147,7 +12443,8 @@
       "marketCapUsd": 1168547.7360402455,
       "priceUsd": 0.0000011685477360402456,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.137Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.137Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12164,7 +12461,8 @@
       "marketCapUsd": 1165272.1166607605,
       "priceUsd": 0.0009636149375942522,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:18.154Z"
+      "priceUpdatedAt": "2026-11-30T10:35:18.154Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12181,7 +12479,8 @@
       "marketCapUsd": 1152573.9925263587,
       "priceUsd": 0.001986801090060207,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12198,7 +12497,8 @@
       "marketCapUsd": 1140959.8948899296,
       "priceUsd": 0.00017996212853153465,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12215,7 +12515,8 @@
       "marketCapUsd": 1130587.0435694184,
       "priceUsd": 0.00016291058106531516,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12232,7 +12533,8 @@
       "marketCapUsd": 1118432.8695014352,
       "priceUsd": 0.0013426628453714357,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12249,7 +12551,8 @@
       "marketCapUsd": 1097307.7863083563,
       "priceUsd": 0.02151808624129969,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.296Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.296Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12266,7 +12569,8 @@
       "marketCapUsd": 1043317.2988638843,
       "priceUsd": 0.0010730900786402465,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12283,7 +12587,8 @@
       "marketCapUsd": 1030793.5461158718,
       "priceUsd": 0.0002545169249668819,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.197Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.197Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12300,7 +12605,8 @@
       "marketCapUsd": 1006603.1328576141,
       "priceUsd": 0.0011627018882329294,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.248Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.248Z",
+      "addressCheck": "verified"
     },
     {
       "kind": "crypto",
@@ -12317,7 +12623,8 @@
       "marketCapUsd": 1003814.4675069477,
       "priceUsd": 0.000054160339861760184,
       "priceSource": "cmc",
-      "priceUpdatedAt": "2026-11-30T10:35:03.258Z"
+      "priceUpdatedAt": "2026-11-30T10:35:03.258Z",
+      "addressCheck": "verified"
     }
   ],
   "cryptosSyncedAt": "2026-11-30T10:37:38.606Z",
@@ -12326,5 +12633,32 @@
   },
   "faucet": {
     "address": "0x5Da05CC57498F389E186e5FCfb89Aaa197816e8A"
+  },
+  "options": {
+    "address": "0x58D51D585A3865269E885B9F5337D98c6727d728",
+    "treasury": "0x732EfdddFED16aAF18280F38DaeB2393a6F0ec55",
+    "underlyings": [
+      "AAPLc",
+      "AMZNc",
+      "ANTc",
+      "CRCLc",
+      "GOOGLc",
+      "INTCc",
+      "METAc",
+      "MSFTc",
+      "MSTRc",
+      "NVDAc",
+      "SNDKc",
+      "SPCXc",
+      "TSLAc"
+    ],
+    "deployTx": "0x164bb0ec8d116d486008f76dbfa43d7f63a5398e17e0ca9525e94c29a30d35be",
+    "deployBlock": 65846264
+  },
+  "optionsBook": {
+    "address": "0x1686EA6245d5e82BE73c636512E6099f11d46342",
+    "treasury": "0x732EfdddFED16aAF18280F38DaeB2393a6F0ec55",
+    "deployTx": "0x4e3014c277455425cb128ff05723bc22b1df66f6124bbc05ebc10ae6fa06f50d",
+    "deployBlock": 65846360
   }
 }

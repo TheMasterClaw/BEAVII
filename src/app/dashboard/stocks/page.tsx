@@ -25,7 +25,7 @@ interface StockRow {
   iconUrl?: string;
   isin?: string;
   livePrice: number | null;
-  priceSource: 'nav' | 'market' | null;
+  priceSource: 'nav' | 'market' | 'onchain' | null;
   listed: boolean;
   userBalance: string;
   onchainPrice: number | null;
@@ -382,7 +382,7 @@ function StockTable({ rows, showWeights, onDrip }: { rows: StockRow[]; showWeigh
               <td className="py-2 pr-4 text-right tabular-nums">
                 {usd(s.livePrice)}
                 {s.priceSource && (
-                  <div className="text-[10px] uppercase tracking-wide text-muted-foreground" title={s.priceSource === 'nav' ? 'Coinbase NAV' : 'Underlying market price x multiplier'}>
+                  <div className="text-[10px] uppercase tracking-wide text-muted-foreground" title={s.priceSource === 'nav' ? 'Coinbase NAV' : s.priceSource === 'onchain' ? 'Price of the real token on Base DEXes (trades 24/7, used outside US market hours)' : 'Underlying market price x multiplier'}>
                     {s.priceSource}
                   </div>
                 )}

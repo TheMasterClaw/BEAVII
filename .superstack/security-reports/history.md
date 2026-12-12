@@ -35,3 +35,10 @@
 - N-03 fixed: replay id = sha256(signed message) in owner-auth.ts and x-verification/wallet-auth.ts. Verified: original signature accepted; EIP-2098 and v=0/1 re-encodings refused ("signature already used").
 - N-02 closed: ensureGas top-up now runs inside withAgentSigner (no nonce race with price sync/faucet); floor checked inside the queue; cooldown + budget rolled back when nothing was broadcast.
 - Regression tests: tests/unit/auth.test.ts (re-encoded signature replays refused, owner + X link), tests/unit/gas-sponsor.test.ts (queue, floor, rollback, cooldown, daily budget, withdraw reserve), tests/unit/logic.test.ts (sync_prices must not be an agent tool). `TEST_NO_ENV=1 bun test tests/unit`: 62 pass, 0 fail.
+
+## 2026-12-10 — BEAVII
+- Mode: Comprehensive
+- Findings: 11 new (C: 0, H: 1, M: 4, L: 6, I: 6)
+- New: A-01..A-11 | Resolved since last: N-01, N-02, N-03, N-05, F-08 (mostly) | Persistent: F-03 contract side (A-02), F-09 (A-11), F-02/F-06 onchain (A-01)
+- Key: agent key still directly authorized on the exchange and holds MINT_ROLE (deploy-guards phase 2 never ran); price ages still 7d/4d; StockDesk (undeployed) mints cash at hourly prices behind a 0.10% fee
+- Confidence gate: 2/10

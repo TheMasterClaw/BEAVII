@@ -309,3 +309,4 @@ for (let i = 0; i < unlisted.length; i += LIST_BATCH) {
 }
 
 console.log(`\nDone: ${cryptos.length} crypto tokens in ${path.relative(root, outPath)}  (${ethers.formatEther(await provider.getBalance(deployer))} ETH left)`);
+console.log("Next: node scripts/verify-crypto-addresses.mjs  (cross-checks CMC Base addresses against CoinGecko)");

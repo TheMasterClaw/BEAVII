@@ -7,6 +7,7 @@ import { withAgentSigner } from '@/lib/stock-agent';
 import { SignerBusyError } from '@/lib/signer-lock';
 import { limit, releaseCooldown, takeCooldown } from '@/lib/rate-limit';
 import { cdpFaucetClaim, cdpFaucetEnabled } from '@/lib/cdp';
+import { clientIp } from '@/lib/client-ip';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,11 +33,6 @@ async function gasDrip(address: string): Promise<string | null> {
   }
 }
 
-function clientIp(req: NextRequest) {
-  // On Vercel the first x-forwarded-for hop is the client, set by the edge.
-  return req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
-}
-
 /**
  * POST /api/stocks/faucet { address, stock?: "TSLAc" }
  * Mints 1,000 tUSDC (and optionally ~$250 of any of the 415 test stocks) on Base Sepolia. With CDP configured, a
@@ -53,7 +49,7 @@ export async function POST(req: NextRequest) {
 
   // Cooldowns and the hourly cap are shared across server instances (src/lib/rate-limit.ts).
   const key = address.toLowerCase();
-  const ip = clientIp(req);
+  const ip = clientIp(req.headers);
   const addrBusy = await takeCooldown(`faucet:addr:${key}`, COOLDOWN_MS);
   if (addrBusy) return NextResponse.json({ error: 'Faucet cooldown, try again later', retryAt: addrBusy.toISOString() }, { status: 429 });
   const ipBusy = await takeCooldown(`faucet:ip:${ip}`, COOLDOWN_MS);
@@ -101,7 +97,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, cash: CASH_DRIP, stock: target?.symbol ?? null, txHashes: [hash], gasTx: await gasDrip(address) });
     }
     // Legacy path (no StockFaucet deployed): the agent key mints directly.
-    // Size the drip from the onchain exchange price: that's what the tokens are worth inside every ETF. An off-chain
+    // Size the drip from the onchain exchange price: that's what the tokens are worth inside every ITF. An off-chain
     // quote (Yahoo) can glitch low and mint far more than $250 of value. No onchain price: no stock drip.
     let units: bigint | null = null;
     if (target) {

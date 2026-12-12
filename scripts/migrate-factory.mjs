@@ -2,7 +2,7 @@
 // StockExchange (its listings, prices and token roles stay as they are).
 //
 //   node scripts/migrate-factory.mjs              deploy impl + factory, point the exchange at the new factory
-//   node scripts/migrate-factory.mjs --flagship   also recreate the flagship ETF on the new factory
+//   node scripts/migrate-factory.mjs --flagship   also recreate the flagship ITF on the new factory
 //
 // Old vaults keep working: they stay registered on the exchange (isVault), so holders can still deposit/withdraw.
 // The previous factory/vault are kept in the deployment file under `legacy` so the app can still read them.

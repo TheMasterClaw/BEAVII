@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isAddress, parseEventLogs, zeroAddress } from 'viem';
-import { Search, Wallet, X } from 'lucide-react';
+import { ImagePlus, Search, Wallet, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,7 @@ import { factoryAbi } from '@/lib/abis/client';
 import { txErrorMessage, useInjectedWallet } from '@/hooks/use-injected-wallet';
 import { useListedStocks } from '@/hooks/use-listed-stocks';
 import { looksLikeAddress, useImportedAssets } from '@/hooks/use-imported-assets';
+import { COVER_ACCEPT, prepareCover, uploadCover, type PreparedCover } from '@/lib/fund-covers/client';
 
 type Stock = TestStock & { priceUsd?: number | null };
 interface Pick {
@@ -28,10 +29,13 @@ const pctToBps = (s: string) => Math.round(Number(s || 0) * 100);
 
 export function CreateETFForm() {
   const router = useRouter();
-  const { account, wrongChain, connect, write } = useInjectedWallet();
+  const { account, wrongChain, connect, write, signMessage } = useInjectedWallet();
   const [name, setName] = useState('');
   const [symbol, setSymbol] = useState('');
   const [description, setDescription] = useState('');
+  const [cover, setCover] = useState<PreparedCover | null>(null);
+  const [coverError, setCoverError] = useState<string | null>(null);
+  const [stage, setStage] = useState<'tx' | 'cover' | null>(null);
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<'all' | 'stock' | 'crypto'>('all');
   const [picks, setPicks] = useState<Pick[]>([]);
@@ -44,6 +48,20 @@ export function CreateETFForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+
+  useEffect(() => () => {
+    if (cover) URL.revokeObjectURL(cover.previewUrl);
+  }, [cover]);
+
+  const pickCover = async (file: File | undefined) => {
+    setCoverError(null);
+    if (!file) return;
+    try {
+      setCover(await prepareCover(file));
+    } catch (e) {
+      setCoverError((e as Error).message);
+    }
+  };
 
   useEffect(() => {
     fetch('/api/etfs', { cache: 'no-store' })
@@ -140,6 +158,7 @@ export function CreateETFForm() {
     setError(null);
     if (problems.length) return;
     setBusy(true);
+    setStage('tx');
     try {
       const receipt = await write({
         address: ETF_FACTORY_ADDRESS,
@@ -158,11 +177,23 @@ export function CreateETFForm() {
         ],
       });
       const [ev] = parseEventLogs({ abi: factoryAbi, logs: receipt.logs, eventName: 'ETFCreated' }) as unknown as { args: { vault: string } }[];
-      router.push(ev ? `/dashboard/etfs/${ev.args.vault}?created=1` : '/dashboard/etfs');
+      if (!ev) return router.push('/dashboard/etfs');
+      // The fund is live either way; a failed or declined cover upload can be retried from the fund page.
+      let coverFailed = false;
+      if (cover && account) {
+        setStage('cover');
+        try {
+          await uploadCover({ vault: ev.args.vault, manager: account, blob: cover.blob, signMessage });
+        } catch {
+          coverFailed = true;
+        }
+      }
+      router.push(`/dashboard/etfs/${ev.args.vault}?created=1${coverFailed ? '&cover=failed' : ''}`);
     } catch (e) {
       setError(txErrorMessage(e));
     } finally {
       setBusy(false);
+      setStage(null);
     }
   };
 
@@ -211,6 +242,37 @@ export function CreateETFForm() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="etf-cover">Cover image (optional)</Label>
+              <div className="flex items-center gap-4">
+                <label
+                  htmlFor="etf-cover"
+                  className="relative flex h-24 w-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-sm border border-dashed border-input bg-secondary text-muted-foreground transition-colors hover:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
+                >
+                  {cover ? <img src={cover.previewUrl} alt="Cover preview" className="h-full w-full object-cover" /> : <ImagePlus className="h-6 w-6" />}
+                  <input
+                    id="etf-cover"
+                    type="file"
+                    accept={COVER_ACCEPT}
+                    className="sr-only"
+                    onChange={(e) => {
+                      pickCover(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+                <div className="space-y-1 text-xs text-muted-foreground">
+                  <p>Shown on your fund&apos;s card and page. Cropped to a square. Skip it and your ITF gets one of our cover artworks.</p>
+                  <p>After launch your wallet asks you to sign once more to save it. You can change it later from the fund page.</p>
+                  {cover && (
+                    <button type="button" className="text-foreground underline underline-offset-2" onClick={() => setCover(null)}>
+                      Remove image
+                    </button>
+                  )}
+                  {coverError && <p className="text-destructive">{coverError}</p>}
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -411,7 +473,7 @@ export function CreateETFForm() {
             )}
             {account ? (
               <Button className="w-full" disabled={busy || problems.length > 0} onClick={submit}>
-                {busy ? 'Confirm in wallet…' : wrongChain ? 'Switch to Base Sepolia & launch' : 'Launch ITF'}
+                {stage === 'cover' ? 'Sign to save your cover…' : busy ? 'Confirm in wallet…' : wrongChain ? 'Switch to Base Sepolia & launch' : 'Launch ITF'}
               </Button>
             ) : (
               <Button className="w-full" onClick={() => connect().catch((e) => setError(txErrorMessage(e)))}>

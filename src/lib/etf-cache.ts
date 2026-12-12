@@ -1,5 +1,5 @@
 /**
- * Server data cache for the public ETF read routes (/api/etfs, /api/etfs/:address without ?account).
+ * Server data cache for the public ITF read routes (/api/etfs, /api/etfs/:address without ?account).
  *
  * listEtfs is one eth_call per ITF against the public Base Sepolia RPC (~25 req/s), and the dashboard polls it, so
  * uncached it scales with viewers x ITFs. NAV only moves on an oracle price sync or a deposit/redeem/rebalance, so a
@@ -49,7 +49,7 @@ export async function cachedIsFactoryEtf(address: string): Promise<boolean> {
   }
 }
 
-/** Drop cached ETF reads after a server-side write that moves NAV or holdings. Never throws. */
+/** Drop cached ITF reads after a server-side write that moves NAV or holdings. Never throws. */
 export function invalidateEtfCache() {
   try {
     revalidateTag(ETFS_TAG);

@@ -1,6 +1,7 @@
 /**
  * ensureGas (agent gas sponsorship, audit N-02) with the chain mocked: top-ups go through the shared signer queue,
- * respect the sponsor floor, and a refused or failed top-up gives back the wallet's cooldown and the day's budget.
+ * respect the sponsor floor, and a refused or failed top-up gives back the wallet's cooldown (but still counts against
+ * the day's budget, which lives in the shared rate-limit store and only counts up).
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { ethers } from 'ethers';
@@ -94,8 +95,8 @@ describe('ensureGas', () => {
         expect((e as Error).message).toContain('used up for today');
       }
     }
-    // Earlier tests already spent 3 top-ups (0.003 ETH) of today's budget.
-    expect(ok).toBe(20 - 3);
+    // Earlier tests used 5 slots of today's budget: 3 top-ups plus 2 attempts that never broadcast.
+    expect(ok).toBe(20 - 5);
   });
 });
 

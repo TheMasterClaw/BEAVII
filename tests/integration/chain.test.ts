@@ -129,7 +129,7 @@ describe('prices on the exchange', () => {
 });
 
 describe('app read helpers agree with the chain', () => {
-  test('listEtfs includes the flagship and every factory ETF', async () => {
+  test('listEtfs includes the flagship and every factory ITF', async () => {
     const list = await etf.listEtfs();
     const all = [...(await factory.allETFs()), ...(await new ethers.Contract(DEP.legacy[0].factory.address, etf.ETF_FACTORY_ABI, rpc()).allETFs())];
     expect(list.length).toBe(new Set(all.map((a: string) => a.toLowerCase())).size);

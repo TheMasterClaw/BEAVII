@@ -1,5 +1,5 @@
 /**
- * User-created ETFs: ETFFactory + cloned StockBasketVault + shared StockExchange on Base Sepolia.
+ * User-created ITFs: ETFFactory + cloned StockBasketVault + shared StockExchange on Base Sepolia.
  * Server-side (uses ethers). Client components import from @/lib/etf-shared and @/lib/abis/client instead.
  */
 import { ethers } from 'ethers';

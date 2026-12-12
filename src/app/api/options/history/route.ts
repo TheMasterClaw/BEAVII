@@ -10,8 +10,10 @@ export const maxDuration = 30;
 
 const poolIface = new ethers.Interface(PoolJSON.abi);
 const bookIface = new ethers.Interface(BookJSON.abi);
-const CHUNK = 9_000; // public Base Sepolia RPC caps eth_getLogs ranges
-const BUDGET_CHUNKS = 120; // per request; the cursor resumes on the next call
+/** The public Base Sepolia RPC caps eth_getLogs at 200 blocks (override like the activity indexer: ACTIVITY_LOG_RANGE). */
+const RANGE = Math.max(1, Math.min(10_000, Number(process.env.ACTIVITY_LOG_RANGE) || 200));
+const PARALLEL = 8; // windows per round; the RPC allows ~25 calls/s shared with the rest of the app
+const BUDGET_MS = 20_000; // per request; the cursor resumes on the next call
 
 interface Cached {
   next: number; // next block to scan
@@ -19,16 +21,21 @@ interface Cached {
 }
 const scanned = new Map<string, Cached>(); // per contract, per server instance
 
-/** All logs of `address` from its deploy block, scanned incrementally and cached. */
-async function logsOf(address: string, fromBlock: number) {
+/** All logs of `address` from its deploy block, scanned incrementally (in-order windows) and cached. */
+async function logsOf(address: string, fromBlock: number, deadline: number) {
   const provider = getBaseSepoliaProvider();
   const head = await provider.getBlockNumber();
   const c = scanned.get(address) ?? { next: fromBlock, logs: [] };
-  let chunks = 0;
-  while (c.next <= head && chunks++ < BUDGET_CHUNKS) {
-    const to = Math.min(c.next + CHUNK - 1, head);
-    c.logs.push(...(await provider.getLogs({ address, fromBlock: c.next, toBlock: to })));
-    c.next = to + 1;
+  while (c.next <= head && Date.now() < deadline) {
+    const windows: [number, number][] = [];
+    for (let f = c.next; f <= head && windows.length < PARALLEL; f += RANGE) windows.push([f, Math.min(f + RANGE - 1, head)]);
+    const results = await Promise.allSettled(windows.map(([f, t]) => provider.getLogs({ address, fromBlock: f, toBlock: t })));
+    // keep only the leading run of successful windows so the cursor never skips a failed range
+    let ok = 0;
+    while (ok < results.length && results[ok].status === 'fulfilled') ok++;
+    for (let i = 0; i < ok; i++) c.logs.push(...(results[i] as PromiseFulfilledResult<ethers.Log[]>).value);
+    if (ok === 0) break; // RPC trouble: try again on the next request
+    c.next = windows[ok - 1][1] + 1;
   }
   scanned.set(address, c);
   return { logs: c.logs, complete: c.next > head };
@@ -56,6 +63,7 @@ export async function GET(req: NextRequest) {
   const size = (v: bigint) => Number(ethers.formatEther(v));
   const me = (a: string) => a.toLowerCase() === address;
 
+  const deadline = Date.now() + BUDGET_MS;
   try {
     const byTx = new Map<string, { block: number; legs: LegRow[]; combo: boolean }>();
     const add = (log: ethers.Log, leg: LegRow) => {
@@ -66,7 +74,7 @@ export async function GET(req: NextRequest) {
     let complete = true;
 
     if (HAS_OPTIONS) {
-      const { logs, complete: done } = await logsOf(OPTIONS_ADDRESS, DEPLOYMENT.options?.deployBlock ?? 0);
+      const { logs, complete: done } = await logsOf(OPTIONS_ADDRESS, DEPLOYMENT.options?.deployBlock ?? 0, deadline);
       complete &&= done;
       for (const log of logs) {
         const ev = poolIface.parseLog(log);
@@ -79,7 +87,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (HAS_OPTIONS_BOOK) {
-      const { logs, complete: done } = await logsOf(OPTIONS_BOOK_ADDRESS, DEPLOYMENT.optionsBook?.deployBlock ?? 0);
+      const { logs, complete: done } = await logsOf(OPTIONS_BOOK_ADDRESS, DEPLOYMENT.optionsBook?.deployBlock ?? 0, deadline);
       complete &&= done;
       const orderInfo = new Map<string, { maker: string; series: string; isBuy: boolean }>();
       for (const log of logs) {

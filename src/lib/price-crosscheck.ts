@@ -1,7 +1,8 @@
 /**
  * Second-source check for stock prices that come from the underlying's market price (Yahoo spark, unofficial).
  *
- * Coinbase NAV is the issuer's official per-token value, so `nav` rows are trusted as is. A `market` row is compared
+ * Coinbase NAV is the issuer's official per-token value, so `nav` rows are trusted as is. A `market` row (or an
+ * `onchain` row: the real token's Base DEX price, used outside US market hours) is compared
  * with CoinMarketCap's quote for the real Coinbase token on Base mainnet (same unit: USD per whole token). If they
  * disagree by more than MAX_SOURCE_DIVERGENCE the update is held back, like an oversized move: a wrong ticker mapping,
  * a missed split or a bad tick would otherwise become every ITF's mint/redeem price.
@@ -42,7 +43,7 @@ export function crossCheckPrices<T extends CheckedRow>(rows: T[], reference: Map
   let verified = 0;
   let unverified = 0;
   for (const r of rows) {
-    if (r.source !== 'market') {
+    if (r.source !== 'market' && r.source !== 'onchain') {
       accepted.push(r);
       continue;
     }

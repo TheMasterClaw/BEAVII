@@ -14,7 +14,7 @@
 //  3. Grant StockFaucet MINT_ROLE on tUSDC and every stock token, then revoke the agent key's MINT_ROLE.
 //  4. Record priceGuard / faucet in src/config/deployments/base-sepolia.json; the app switches over on its next deploy.
 //
-// Existing ETFs keep working: the exchange, its roles and every vault are unchanged.
+// Existing ITFs keep working: the exchange, its roles and every vault are unchanged.
 // Large legitimate moves (splits): push them as the exchange owner (deployer) with exchange.setPrices, then
 // priceGuard.resetAnchors([...tokens]).
 import fs from 'node:fs';
@@ -157,5 +157,5 @@ console.log(
     ? '\nPlan only. Run without --plan to send.'
     : ADDITIVE
       ? '\nPhase 1 done. Redeploy the app (it then prices through priceGuard and drips through faucet), then run again\nwithout --additive to remove the agent key\'s direct exchange and MINT roles.'
-      : '\nDone. Redeploy the app so it picks up priceGuard/faucet from the deployment file. The vault fee-expiry fix ships\nseparately with `node scripts/migrate-factory.mjs` (new ETFs only; existing vaults are immutable clones).',
+      : '\nDone. Redeploy the app so it picks up priceGuard/faucet from the deployment file. The vault fee-expiry fix ships\nseparately with `node scripts/migrate-factory.mjs` (new ITFs only; existing vaults are immutable clones).',
 );

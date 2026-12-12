@@ -4,6 +4,8 @@ import { ethers } from 'ethers';
 import { BASE_SEPOLIA, CASH_TOKEN, DEPLOYMENT, EXCHANGE_ADDRESS, HAS_EXCHANGE, IS_DEPLOYED, STOCKS, STOCK_VAULT } from '@/config/base-sepolia';
 import { fetchAllStockPrices } from '@/lib/stock-prices';
 import { getBaseTokenizedStocks } from '@/lib/coinmarketcap';
+import { fetchDexMarkets } from '@/lib/dex-price';
+import { pickStockPrice } from '@/lib/market-session';
 import { b20Iface, exchangeIface, getStockVault, multicall } from '@/lib/stock-vault';
 import { ETFS_TAG } from '@/lib/etf-cache';
 
@@ -28,7 +30,12 @@ function baseInfo() {
     factory: DEPLOYMENT.factory?.address ?? null,
     cashToken: CASH_TOKEN,
     agentWallet: DEPLOYMENT.agentWallet,
-    priceSources: { nav: 'Coinbase Tokenized Stocks API', market: 'Underlying market price x token multiplier', stats: 'CoinMarketCap (Base mainnet token)' },
+    priceSources: {
+      nav: 'Coinbase Tokenized Stocks API',
+      market: 'Underlying market price x token multiplier',
+      onchain: 'Base DEX price of the real token (outside US market hours; it trades 24/7)',
+      stats: 'CoinMarketCap (Base mainnet token)',
+    },
   };
 }
 
@@ -42,6 +49,14 @@ async function readMarket() {
     }),
   ]);
   const cmcByAddress = new Map((cmc ?? []).map((t) => [t.baseAddress, t]));
+  // The real tokens trade 24/7 on Base; outside US market hours that's the live price (see pickStockPrice).
+  const dex = STOCKS.length
+    ? await fetchDexMarkets(STOCKS.filter((s) => s.mainnetAddress).map((s) => s.mainnetAddress)).catch((e) => {
+        console.warn('DEX prices unavailable', (e as Error).message);
+        return null;
+      })
+    : null;
+  const now = Date.now();
 
   // Before the test tokens exist, still serve the full mainnet catalog with live prices.
   const catalog = STOCKS.length
@@ -109,7 +124,7 @@ async function readMarket() {
   const deployedIndex = new Map(deployedStocks.map((s, i) => [s.symbol, i]));
   const stocks = catalog.map((s) => {
     const i = deployedIndex.get(s.symbol);
-    const lp = live?.prices[s.symbol];
+    const lp = pickStockPrice(live?.prices[s.symbol], s.mainnetAddress ? dex?.get(s.mainnetAddress.toLowerCase()) : null, now);
     const p = i !== undefined ? exPrice[i] : null;
     const h = s.address ? held.get(s.address.toLowerCase()) : undefined;
     const m = s.mainnetAddress ? cmcByAddress.get(s.mainnetAddress.toLowerCase()) : undefined;

@@ -37,7 +37,7 @@
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.3.0",
     "viem": "^2.58.6",
-    "wagmi": "^3.7.11"
+    "wagmi": "3.7.11"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
@@ -53,5 +53,19 @@
     "tailwindcss": "^4",
     "tw-animate-css": "^1.3.2",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "ethers": {
+      "ws": "^8.23.1"
+    },
+    "isows": {
+      "ws": "^8.23.1"
+    },
+    "@solana/rpc-subscriptions-channel-websocket": {
+      "ws": "^8.23.1"
+    },
+    "next": {
+      "postcss": "^8.5.34"
+    }
   }
 }

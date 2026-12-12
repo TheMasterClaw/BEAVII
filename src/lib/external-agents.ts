@@ -3,9 +3,9 @@
  * account — a wallet derived for that agent, owned by the user who created it in /dashboard/agents.
  *
  * An agent can only move value in two ways:
- *  1. Funds the owner transferred into the agent wallet (tUSDC, ETF shares).
- *  2. Funds the owner explicitly allowed on-chain: a tUSDC allowance (buy for the owner), an ETF-share allowance
- *     (sell for the owner) or setAgentAuthorization on an ETF the owner manages (rebalance it).
+ *  1. Funds the owner transferred into the agent wallet (tUSDC, ITF shares).
+ *  2. Funds the owner explicitly allowed on-chain: a tUSDC allowance (buy for the owner), an ITF-share allowance
+ *     (sell for the owner) or setAgentAuthorization on an ITF the owner manages (rebalance it).
  * Results of trades made with the owner's funds go straight back to the owner. The only outbound transfer an agent
  * can make is to its owner. Owners can revoke allowances on-chain or revoke the API key at any time.
  *
@@ -33,6 +33,7 @@ import {
   findEvent,
   fromCash,
   positiveNumber,
+  revertError,
   send,
   toCash,
   type AgentContext,
@@ -205,14 +206,14 @@ async function readStocks() {
   return body;
 }
 
-const ETF = { type: 'string', description: 'ETF vault address (from list_etfs or get_account)' };
+const ETF = { type: 'string', description: 'ITF vault address (from list_etfs or get_account)' };
 
 export const AGENT_TOOLS: AgentTool[] = [
   {
     name: 'get_account',
     description:
       "Your own account: wallet address, ETH (gas) and tUSDC balances, your trade limit, what your owner allows you to spend " +
-      '(owner.cashAllowedToSpend) and, per ETF, your shares, owner shares you may sell, and whether you may rebalance it. Call this first.',
+      '(owner.cashAllowedToSpend) and, per ITF, your shares, owner shares you may sell, and whether you may rebalance it. Call this first.',
     kind: 'read',
     inputSchema: NO_ARGS,
     run: async (_a, ctx) => {
@@ -245,7 +246,7 @@ export const AGENT_TOOLS: AgentTool[] = [
   },
   {
     name: 'get_etf',
-    description: 'One ETF in detail: holdings with target vs actual weights, prices and their age, fees, and your position in it.',
+    description: 'One ITF in detail: holdings with target vs actual weights, prices and their age, fees, and your position in it.',
     kind: 'read',
     inputSchema: { type: 'object', properties: { etf: ETF }, required: ['etf'], additionalProperties: false },
     run: async (a, ctx) => readEtfDetail(await etfArg(a.etf), ctx.wallet.address),
@@ -280,7 +281,7 @@ export const AGENT_TOOLS: AgentTool[] = [
   {
     name: 'buy_etf',
     description:
-      'Buy ETF shares with tUSDC at NAV. fundsFrom "agent" spends your own balance (shares stay with you). fundsFrom "owner" ' +
+      'Buy ITF shares with tUSDC at NAV. fundsFrom "agent" spends your own balance (shares stay with you). fundsFrom "owner" ' +
       "spends from your owner's wallet within the allowance they granted, and the shares go straight to the owner.",
     kind: 'write',
     inputSchema: {
@@ -344,7 +345,7 @@ export const AGENT_TOOLS: AgentTool[] = [
   {
     name: 'sell_etf',
     description:
-      'Redeem ETF shares for tUSDC at NAV. sharesOf "agent" sells your own shares (cash stays with you). sharesOf "owner" sells ' +
+      'Redeem ITF shares for tUSDC at NAV. sharesOf "agent" sells your own shares (cash stays with you). sharesOf "owner" sells ' +
       "your owner's shares within the allowance they granted, and the cash goes straight to the owner. Pass `shares` or `all: true`.",
     kind: 'write',
     inputSchema: {
@@ -374,7 +375,7 @@ export const AGENT_TOOLS: AgentTool[] = [
         ]);
         const available = ofOwner ? (ownerBal < allowed ? ownerBal : allowed) : mine;
         const shares = a.all ? available : ethers.parseEther(String(positiveNumber(a.shares, 'shares')));
-        if (shares <= ZERO) throw new ToolError(ofOwner ? 'owner has not allowed you to sell any shares of this ETF' : 'you hold no shares of this ETF');
+        if (shares <= ZERO) throw new ToolError(ofOwner ? 'owner has not allowed you to sell any shares of this ITF' : 'you hold no shares of this ITF');
         if (shares > available) {
           throw new ToolError(`only ${ethers.formatEther(available)} shares available${ofOwner ? ' (owner balance / allowance)' : ''}`, ofOwner ? 403 : 400);
         }
@@ -406,7 +407,7 @@ export const AGENT_TOOLS: AgentTool[] = [
   },
   {
     name: 'rebalance_etf',
-    description: 'Trade an ETF back to its target weights. Only works on ETFs whose manager authorized you (get_account → canRebalance).',
+    description: 'Trade an ITF back to its target weights. Only works on ITFs whose manager authorized you (get_account → canRebalance).',
     kind: 'write',
     inputSchema: { type: 'object', properties: { etf: ETF }, required: ['etf'], additionalProperties: false },
     run: async (a, ctx) => {
@@ -415,7 +416,7 @@ export const AGENT_TOOLS: AgentTool[] = [
       const vault = getEtfVault(etf, ctx.wallet);
       const [authorized, manager]: [boolean, string] = await Promise.all([vault.authorizedAgents(me), vault.owner()]);
       if (!authorized && manager.toLowerCase() !== me.toLowerCase()) {
-        throw new ToolError('not authorized: the ETF manager must allow this agent to rebalance (dashboard → Agents)', 403);
+        throw new ToolError('not authorized: the ITF manager must allow this agent to rebalance (dashboard → Agents)', 403);
       }
       return withAgentLock(me, async () => {
         const gasTopUp = await ensureGas(me);
@@ -427,7 +428,7 @@ export const AGENT_TOOLS: AgentTool[] = [
   {
     name: 'set_etf_weights',
     description:
-      'Change target weights of an ETF YOU manage (ownership transferred to your wallet). weights maps stock symbols to bps; ' +
+      'Change target weights of an ITF YOU manage (ownership transferred to your wallet). weights maps stock symbols to bps; ' +
       'the whole basket must total 10000. Then call rebalance_etf.',
     kind: 'write',
     inputSchema: {
@@ -440,7 +441,7 @@ export const AGENT_TOOLS: AgentTool[] = [
       const etf = await etfArg(a.etf);
       const me = ctx.wallet.address;
       const vault = getEtfVault(etf, ctx.wallet);
-      if ((await vault.owner()).toLowerCase() !== me.toLowerCase()) throw new ToolError('you do not manage this ETF', 403);
+      if ((await vault.owner()).toLowerCase() !== me.toLowerCase()) throw new ToolError('you do not manage this ITF', 403);
       const entries = Object.entries((a.weights ?? {}) as Record<string, number>);
       if (!entries.length) throw new ToolError('weights is required');
       const tokens = entries.map(([s]) => findStock(s));
@@ -488,7 +489,10 @@ export async function callTool(ctx: AgentContext, name: string, args: unknown = 
   } catch (e) {
     console.warn(`[agent-gateway] ${ctx.rec.id} ${name} failed: ${(e as Error).message}`);
     if (e instanceof ToolError) throw e;
-    throw new ToolError((e as Error).message, 500);
+    // A contract revert outside send() still gets its readable explanation; anything else is internal (store, RPC,
+    // config) and its message can carry secrets such as a keyed RPC URL, so it stays in the logs.
+    if ((e as { revert?: { name?: string } }).revert?.name) throw revertError(e);
+    throw new ToolError('internal error running this tool; try again later', 500);
   }
 }
 

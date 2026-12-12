@@ -41,16 +41,16 @@ export const fromCash = (v: bigint) => Number(ethers.formatUnits(v, CASH_DEC));
 
 /** Contract custom errors → what the agent should do about them. */
 export const REVERTS: Record<string, string> = {
-  // ETFs
+  // ITFs
   StalePrice: 'a stock price is out of date: the protocol agent refreshes prices on its schedule, retry later',
-  NotAgent: 'this agent is not authorized on that ETF: the ETF manager must allow it in /dashboard/agents',
-  OwnableUnauthorizedAccount: 'only the ETF manager can do this',
+  NotAgent: 'this agent is not authorized on that ITF: the ITF manager must allow it in /dashboard/agents',
+  OwnableUnauthorizedAccount: 'only the ITF manager can do this',
   EnforcedPause: 'this contract is paused',
   Slippage: 'the price moved past your limit (min out / max cost): re-quote and retry',
   BadWeights: 'weights across the whole basket must total 10000 bps',
-  UnknownAsset: 'a stock is not in this ETF',
-  AssetExists: 'that stock is already in this ETF',
-  TooManyAssets: 'an ETF holds at most 20 stocks (including ones removed earlier)',
+  UnknownAsset: 'a stock is not in this ITF',
+  AssetExists: 'that stock is already in this ITF',
+  TooManyAssets: 'an ITF holds at most 20 stocks (including ones removed earlier)',
   UnsupportedToken: 'that stock is not listed on the BEAVII exchange',
   FeeTooHigh: 'fee above the limit (management 5%/yr, entry 1%, exit 1%)',
   FeesNotReady: 'the queued fee change is still in its 3-day notice period',
@@ -92,7 +92,11 @@ export function revertError(e: unknown): ToolError {
   if (e instanceof ToolError) return e;
   const err = e as { revert?: { name?: string }; shortMessage?: string; message?: string };
   const name = err.revert?.name;
-  return new ToolError(name ? REVERTS[name] ?? name : err.shortMessage ?? err.message ?? 'transaction failed', 422);
+  if (name) return new ToolError(REVERTS[name] ?? name, 422);
+  // Not a contract revert (RPC/network trouble): ethers' full message can carry the RPC URL and its API key, so only
+  // the short summary goes back to the caller.
+  console.warn('[agent-gateway] transaction error', err.message);
+  return new ToolError(err.shortMessage ?? 'transaction failed', 422);
 }
 
 /** First `event` emitted by `address` in a receipt, decoded with `iface`. */
@@ -109,11 +113,11 @@ export function findEvent(r: ethers.TransactionReceipt, address: string, iface: 
   throw new ToolError(`${event} event not found`, 502);
 }
 
-/** Validate an ETF vault address made by a BEAVII factory. */
+/** Validate an ITF vault address made by a BEAVII factory. */
 export async function etfArg(v: unknown) {
   const a = typeof v === 'string' ? v : '';
-  if (!ethers.isAddress(a)) throw new ToolError('etf must be an ETF vault address (see list_etfs)');
-  if (!(await isFactoryEtf(a))) throw new ToolError('etf is not a BEAVII ETF', 404);
+  if (!ethers.isAddress(a)) throw new ToolError('etf must be an ITF vault address (see list_etfs)');
+  if (!(await isFactoryEtf(a))) throw new ToolError('etf is not a BEAVII ITF', 404);
   return ethers.getAddress(a);
 }
 

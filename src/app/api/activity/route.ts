@@ -3,6 +3,7 @@ import { ethers } from 'ethers';
 import { MAX_QUERY, activityStore, type ActivityKind } from '@/lib/activity/store';
 import { ingestTx } from '@/lib/activity/indexer';
 import { limit } from '@/lib/rate-limit';
+import { clientIp } from '@/lib/client-ip';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,7 +54,7 @@ export async function GET(req: NextRequest) {
  * Anyone may call it: the server reads the receipt from the chain and keeps only logs from verified vaults.
  */
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local';
+  const ip = clientIp(req.headers);
   const wait = await limit(`activity-ingest:${ip}`, 30, 60_000);
   if (wait !== null) return NextResponse.json({ error: 'Too many requests' }, { status: 429, headers: { 'Retry-After': String(wait) } });
   const { tx } = (await req.json().catch(() => ({}))) as { tx?: string };

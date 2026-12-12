@@ -20,7 +20,15 @@ interface LineChartProps {
   /** Emphasized reference line, e.g. 0 for a % change chart. */
   baseline?: number;
   height?: number;
+  /** Time format for the x axis, tooltip and table (defaults to dates; pass a time format for intraday data). */
+  formatX?: (t: number) => string;
+  formatXLong?: (t: number) => string;
+  /** Optional bars along the bottom of the plot, e.g. traded volume, sharing the x axis. */
+  bars?: { points: { t: number; v: number }[]; name: string; format: (v: number) => string };
 }
+
+/** Share of the plot height the bars may use; the line is kept above them. */
+const BAR_SHARE = 0.22;
 
 const TOP = 12;
 const BOTTOM = 26;
@@ -40,7 +48,7 @@ function nearest(points: LineSeries['points'], t: number) {
   return b && Math.abs(b.t - t) <= Math.abs(a.t - t) ? b : a;
 }
 
-export function LineChart({ series, label, formatY, formatTick = formatY, baseline, height = 240 }: LineChartProps) {
+export function LineChart({ series, label, formatY, formatTick = formatY, baseline, height = 240, formatX = fmtDate, formatXLong = fmtDateLong, bars }: LineChartProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const live = series.filter((s) => s.points.length > 0);
@@ -59,10 +67,13 @@ export function LineChart({ series, label, formatY, formatTick = formatY, baseli
   const right = direct ? 96 : 12;
   const plotW = Math.max(10, width - left - right);
   const plotH = height - TOP - BOTTOM;
+  const barPts = bars?.points.length ? bars.points : null;
+  const lineH = barPts ? plotH * (1 - BAR_SHARE) : plotH;
+  const barMax = barPts ? Math.max(...barPts.map((p) => p.v)) || 1 : 1;
   const t0 = times[0];
   const t1 = times[times.length - 1];
   const x = (t: number) => left + (t1 === t0 ? plotW / 2 : ((t - t0) / (t1 - t0)) * plotW);
-  const y = (v: number) => TOP + (1 - (v - yMin) / (yMax - yMin || 1)) * plotH;
+  const y = (v: number) => TOP + (1 - (v - yMin) / (yMax - yMin || 1)) * lineH;
 
   // Date ticks: evenly spaced, about one per 90px, no repeated labels
   const xTicks = useMemo(() => {
@@ -72,10 +83,10 @@ export function LineChart({ series, label, formatY, formatTick = formatY, baseli
     const out: number[] = [];
     for (let i = 0; i < n; i++) {
       const t = t0 + ((t1 - t0) * i) / (n - 1);
-      if (!out.length || fmtDate(t) !== fmtDate(out[out.length - 1])) out.push(t);
+      if (!out.length || formatX(t) !== formatX(out[out.length - 1])) out.push(t);
     }
     return out;
-  }, [times, t0, t1, plotW]);
+  }, [times, t0, t1, plotW, formatX]);
 
   // Direct labels at each line's end, nudged apart so they never overlap
   const endLabels = useMemo(() => {
@@ -147,6 +158,17 @@ export function LineChart({ series, label, formatY, formatTick = formatY, baseli
               </g>
             ))}
             {baseline !== undefined && <line x1={left} x2={left + plotW} y1={y(baseline)} y2={y(baseline)} stroke="var(--muted-foreground)" strokeOpacity={0.55} strokeWidth={1} />}
+            {/* bars (e.g. volume), bottom band of the plot */}
+            {barPts && (
+              <g aria-hidden>
+                {barPts.map((p, i) => {
+                  const next = barPts[i + 1]?.t ?? (i > 0 ? p.t + (p.t - barPts[i - 1].t) : p.t);
+                  const w = Math.max(1, (t1 === t0 ? 4 : ((next - p.t) / (t1 - t0)) * plotW) - 1);
+                  const h = (p.v / barMax) * plotH * BAR_SHARE;
+                  return <rect key={p.t} x={x(p.t) - w / 2} y={TOP + plotH - h} width={w} height={h} fill="var(--muted-foreground)" fillOpacity={0.28} />;
+                })}
+              </g>
+            )}
             {/* x axis */}
             {xTicks.map((t, i) => (
               <text
@@ -157,7 +179,7 @@ export function LineChart({ series, label, formatY, formatTick = formatY, baseli
                 fill="var(--muted-foreground)"
                 textAnchor={xTicks.length === 1 ? 'middle' : i === 0 ? 'start' : i === xTicks.length - 1 ? 'end' : 'middle'}
               >
-                {fmtDate(t)}
+                {formatX(t)}
               </text>
             ))}
             {/* lines */}
@@ -205,7 +227,7 @@ export function LineChart({ series, label, formatY, formatTick = formatY, baseli
             className="pointer-events-none absolute top-0 z-10 min-w-36 rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md"
             style={hx > width / 2 ? { right: width - hx + 12 } : { left: hx + 12 }}
           >
-            <div className="mb-1 font-medium">{fmtDateLong(ht)}</div>
+            <div className="mb-1 font-medium">{formatXLong(ht)}</div>
             {hovered.map(({ s, p }) => (
               <div key={s.id} className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-1.5 text-muted-foreground">
@@ -215,6 +237,12 @@ export function LineChart({ series, label, formatY, formatTick = formatY, baseli
                 <span className="tabular-nums">{formatY(p.v)}</span>
               </div>
             ))}
+            {barPts && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">{bars!.name}</span>
+                <span className="tabular-nums">{bars!.format(nearest(barPts, ht).v)}</span>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -233,7 +261,7 @@ export function LineChart({ series, label, formatY, formatTick = formatY, baseli
             <tbody>
               {[...times].reverse().map((t) => (
                 <tr key={t} className="border-b last:border-0">
-                  <td className="py-1 pr-4">{fmtDateLong(t)}</td>
+                  <td className="py-1 pr-4">{formatXLong(t)}</td>
                   {live.map((s) => {
                     const p = s.points.find((q) => q.t === t);
                     return <td key={s.id} className="py-1 pr-4 text-right tabular-nums text-foreground">{p ? formatY(p.v) : ''}</td>;

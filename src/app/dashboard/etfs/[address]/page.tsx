@@ -5,7 +5,7 @@ import { useApi } from '@/hooks/use-api';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { formatEther, parseEther, parseUnits, zeroAddress } from 'viem';
-import { ArrowDownToLine, ArrowUpFromLine, Coins, ExternalLink, RefreshCw, Scale, Wallet } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Coins, ExternalLink, ImagePlus, RefreshCw, Scale, Wallet } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +24,8 @@ import { looksLikeAddress, useImportedAssets } from '@/hooks/use-imported-assets
 import { ActivityFeed } from '@/components/activity/activity-feed';
 import { ManagerName } from '@/components/social/manager-name';
 import { FeeEarnings, PRESETS, RebalancePreview, presetWeights } from '@/components/etf/manager-tools';
+import { FundCover } from '@/components/FundCover';
+import { COVER_ACCEPT, prepareCover, uploadCover } from '@/lib/fund-covers/client';
 
 const usd = (n: number | null | undefined, max = 2) =>
   n == null ? '—' : n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: max });
@@ -34,8 +36,10 @@ type Status = { kind: 'ok' | 'err'; msg: string; tx?: string } | null;
 
 export default function EtfDetailPage({ params }: { params: Promise<{ address: string }> }) {
   const { address } = use(params);
-  const justCreated = useSearchParams().get('created') === '1';
-  const { account, wrongChain, connect, read, write } = useInjectedWallet();
+  const search = useSearchParams();
+  const justCreated = search.get('created') === '1';
+  const coverFailed = search.get('cover') === 'failed';
+  const { account, wrongChain, connect, read, write, signMessage } = useInjectedWallet();
   // With ?account the route reads live (the user's own position); without it, from a ~60s server cache.
   const detail = useApi<EtfDetail>(`/api/etfs/${address}${account ? `?account=${account}` : ''}`, { refetchInterval: 60_000 });
   const etf = detail.data ?? null;
@@ -43,8 +47,32 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
   const load = detail.refresh;
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(
-    justCreated ? { kind: 'ok', msg: 'Your ITF is live. Share this page so people can invest, then buy in yourself to seed it.' } : null,
+    justCreated
+      ? {
+          kind: 'ok',
+          msg: `Your ITF is live. Share this page so people can invest, then buy in yourself to seed it.${
+            coverFailed ? ' Your cover image was not saved; use Change cover to try again.' : ''
+          }`,
+        }
+      : null,
   );
+  // Set right after an upload so the new cover shows before the fund list's cover index catches up.
+  const [newCover, setNewCover] = useState<string | null>(null);
+
+  const changeCover = async (file: File | undefined) => {
+    if (!file || !account) return;
+    setBusy('Cover');
+    setStatus(null);
+    try {
+      const { blob } = await prepareCover(file);
+      setNewCover(await uploadCover({ vault: address, manager: account, blob, signMessage }));
+      setStatus({ kind: 'ok', msg: 'Cover updated' });
+    } catch (e) {
+      setStatus({ kind: 'err', msg: `Cover update failed: ${txErrorMessage(e)}` });
+    } finally {
+      setBusy(null);
+    }
+  };
   const [depositAmt, setDepositAmt] = useState('100');
   const [redeemAmt, setRedeemAmt] = useState('');
   const [inKind, setInKind] = useState(false);
@@ -63,7 +91,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
     }
   };
 
-  /** Write to this ETF's vault and wait for it to be mined; resolves to the tx hash. */
+  /** Write to this ITF's vault and wait for it to be mined; resolves to the tx hash. */
   const send: SendVault = async (functionName, args = []) =>
     (await write({ address, abi: vaultAbi, functionName, args })).transactionHash;
 
@@ -132,24 +160,45 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div className="min-w-0">
-          <Link href="/dashboard/etfs" className="text-sm text-muted-foreground hover:underline">
-            ← All ITFs
-          </Link>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <h1 className="break-words text-5xl leading-[0.95] sm:text-6xl">{etf.name}</h1>
-            <Badge variant="outline" className="font-mono">{etf.symbol}</Badge>
-            {me?.isManager && <Badge>You manage this</Badge>}
-            {etf.paused && <Badge variant="destructive">Paused</Badge>}
+        <div className="flex min-w-0 items-end gap-5">
+          <div className="shrink-0">
+            <FundCover address={etf.address} src={newCover ?? etf.coverUrl} sizes="128px" priority className="h-24 w-24 sm:h-32 sm:w-32" />
+            {me?.isManager && (
+              <label className={`mt-2 flex cursor-pointer items-center justify-center gap-1 text-xs text-muted-foreground hover:text-foreground ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+                <ImagePlus className="h-3.5 w-3.5" />
+                {busy === 'Cover' ? 'Saving…' : 'Change cover'}
+                <input
+                  type="file"
+                  accept={COVER_ACCEPT}
+                  className="sr-only"
+                  disabled={Boolean(busy)}
+                  onChange={(e) => {
+                    changeCover(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            )}
           </div>
-          {etf.description && <p className="mt-1 max-w-2xl text-muted-foreground">{etf.description}</p>}
-          <p className="mt-1 text-xs text-muted-foreground">
-            Managed by <ManagerName address={etf.manager} you={account} />
-            {' · '}
-            <a className="inline-flex items-center gap-1 underline" href={explorerUrl(etf.address)} target="_blank" rel="noreferrer">
-              contract <ExternalLink className="h-3 w-3" />
-            </a>
-          </p>
+          <div className="min-w-0">
+            <Link href="/dashboard/etfs" className="text-sm text-muted-foreground hover:underline">
+              ← All ITFs
+            </Link>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <h1 className="break-words text-5xl leading-[0.95] sm:text-6xl">{etf.name}</h1>
+              <Badge variant="outline" className="font-mono">{etf.symbol}</Badge>
+              {me?.isManager && <Badge>You manage this</Badge>}
+              {etf.paused && <Badge variant="destructive">Paused</Badge>}
+            </div>
+            {etf.description && <p className="mt-1 max-w-2xl text-muted-foreground">{etf.description}</p>}
+            <p className="mt-1 text-xs text-muted-foreground">
+              Managed by <ManagerName address={etf.manager} you={account} />
+              {' · '}
+              <a className="inline-flex items-center gap-1 underline" href={explorerUrl(etf.address)} target="_blank" rel="noreferrer">
+                contract <ExternalLink className="h-3 w-3" />
+              </a>
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={load}>

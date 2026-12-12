@@ -7,6 +7,7 @@ import FactoryJSON from '@/lib/abis/ETFFactory.json';
 import ExchangeJSON from '@/lib/abis/StockExchange.json';
 import OptionsJSON from '@/lib/abis/StockOptions.json';
 import BookJSON from '@/lib/abis/OptionsBook.json';
+import DeskJSON from '@/lib/abis/StockDesk.json';
 import { B20_ABI } from '@/lib/abis/b20';
 
 /**
@@ -35,4 +36,5 @@ export const factoryAbi = withErrorsFrom(factory, vault, exchange);
 export const exchangeAbi = exchange;
 export const optionsAbi = withErrorsFrom(OptionsJSON.abi as Abi, exchange);
 export const optionsBookAbi = BookJSON.abi as Abi;
+export const deskAbi = withErrorsFrom(DeskJSON.abi as Abi, exchange);
 export const b20Abi = parseAbi(B20_ABI);

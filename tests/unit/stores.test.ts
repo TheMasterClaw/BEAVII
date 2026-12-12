@@ -73,7 +73,7 @@ describe('NAV history FileStore', () => {
     expect(toBucket(0)).toBe(0);
   });
 
-  test('one point per ETF per hour, later writes replace, addresses are case-insensitive, sorted, range-filtered', async () => {
+  test('one point per ITF per hour, later writes replace, addresses are case-insensitive, sorted, range-filtered', async () => {
     expect(navHistory.enabled()).toBe(true);
     const etf = '0xAbCd000000000000000000000000000000000001';
     await navHistory.put([{ etf, t: 3600 * 10 + 5, nav: 1, aum: 100, supply: 100 }]);

@@ -1,7 +1,7 @@
 # BEAVII User Guide
 
 BEAVII lets you buy a basket of tokenized stocks in one transaction, or launch your own basket and earn its fees.
-These baskets are called **ITFs** (index token funds). Each ITF is a token: when you own its shares, you own a slice
+These baskets are called **ITFs** (Investor Traded Funds). Each ITF is a token: when you own its shares, you own a slice
 of every stock it holds.
 
 > **This is a testnet demo.** Everything runs on Base Sepolia, a test network. The tokens have no value. Test stocks
@@ -170,7 +170,7 @@ redeem them like any other holder.
   far the basket is from its targets.
 
 Rebalancing trades at NAV, so it doesn't change the fund's value. It needs prices less than 7 days old. Prices are
-updated automatically on a weekday schedule.
+updated automatically every hour, around the clock: outside US market hours they follow the real tokens, which trade 24/7 on Base.
 
 ### Changing fees
 
@@ -259,7 +259,7 @@ account, but not your funds beyond the permissions you granted. Only send an age
 | The page shows **Wrong network** | Click **Switch to Base Sepolia**, or add the network by hand from **Network & Contracts** |
 | A transaction fails with an out-of-gas or insufficient-funds error | Get Base Sepolia ETH from the CDP faucet |
 | *Faucet cooldown, try again later* | You can claim tUSDC once every 6 hours per address |
-| Buying or rebalancing fails because prices are stale | Prices sync on a weekday schedule. Try again after the next sync |
+| Buying or rebalancing fails because prices are stale | Prices sync every hour. Try again after the next sync |
 | **Buy** is disabled or fails on an ITF marked **Paused** | The manager has paused deposits. You can still redeem in kind |
 | Your balances look out of date | Click **Refresh** |
 | You lost an agent's API key | Open the agent on **Your Agents** and click **New key**. The old one stops working |
@@ -271,7 +271,7 @@ To check any transaction, use the **View transaction** link in the status messag
 
 | Term | Meaning |
 | --- | --- |
-| **ITF** | A basket of tokenized stocks, held as an ERC-20 share token |
+| **ITF** | Investor Traded Fund: a basket of tokenized stocks, held as an ERC-20 share token |
 | **NAV** | Net asset value: what one share is worth, based on the current prices of the stocks inside |
 | **AUM** | Assets under management: the total value of an ITF |
 | **tUSDC** | Test dollars used to buy and redeem ITFs. No real value |

@@ -126,7 +126,7 @@ function backend(): Store | null {
   return store;
 }
 
-// Short in-process cache: price sync, ETF pages and the asset list all read this.
+// Short in-process cache: price sync, ITF pages and the asset list all read this.
 let cache: { at: number; list: ImportedAsset[] } | null = null;
 const TTL_MS = 30_000;
 

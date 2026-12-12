@@ -1,0 +1,39 @@
+# Hourly onchain price push (GET /api/stocks/agent: sync prices, then settle expired options).
+# Trading only runs on recent prices (StockDesk, and StockOptions/StockExchange after scripts/tighten-price-age.mjs),
+# so prices must be pushed at least hourly. Vercel's Hobby plan only allows daily crons (vercel.json keeps the daily
+# 21:15 UTC run as a backstop), so the hourly schedule runs here, which works on any plan.
+#
+# Setup: repository secrets BEAVII_URL (e.g. https://your-app.vercel.app) and CRON_SECRET (same value as on Vercel).
+# Without them the job does nothing. GitHub may start scheduled runs a few minutes late; the 2h freshness window
+# allows for that.
+name: price-sync
+
+on:
+  schedule:
+    - cron: '15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: price-sync
+  cancel-in-progress: false
+
+jobs:
+  push-prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sync prices
+        env:
+          BEAVII_URL: ${{ secrets.BEAVII_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$BEAVII_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::notice::BEAVII_URL / CRON_SECRET secrets not set; skipping"
+            exit 0
+          fi
+          status=$(curl -sS -o response.json -w '%{http_code}' --max-time 120 \
+            -H "Authorization: Bearer $CRON_SECRET" "${BEAVII_URL%/}/api/stocks/agent")
+          head -c 2000 response.json; echo
+          if [ "$status" != "200" ]; then echo "::error::price sync returned HTTP $status"; exit 1; fi

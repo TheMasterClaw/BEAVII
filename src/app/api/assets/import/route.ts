@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ethers } from 'ethers';
 import { IMPORT_RULES, ImportError, importAsset } from '@/lib/asset-import';
 import { limit } from '@/lib/rate-limit';
+import { clientIp } from '@/lib/client-ip';
 
 export const dynamic = 'force-dynamic';
 // Creating, pricing and listing the test copy is three transactions.
@@ -9,10 +10,6 @@ export const maxDuration = 60;
 
 const PER_IP_PER_HOUR = 5;
 const GLOBAL_PER_DAY = 40; // the AssetLister also caps listings onchain (maxPerDay)
-
-function clientIp(req: NextRequest) {
-  return req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
-}
 
 /** GET: the rules a token must pass. */
 export function GET() {
@@ -28,7 +25,7 @@ export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as { address?: string; importedBy?: string };
   if (!body.address || !ethers.isAddress(body.address)) return NextResponse.json({ error: 'A Base token contract address is required.' }, { status: 400 });
 
-  const wait = (await limit(`import:ip:${clientIp(req)}`, PER_IP_PER_HOUR, 60 * 60 * 1000)) ?? (await limit('import:global', GLOBAL_PER_DAY, 24 * 60 * 60 * 1000));
+  const wait = (await limit(`import:ip:${clientIp(req.headers)}`, PER_IP_PER_HOUR, 60 * 60 * 1000)) ?? (await limit('import:global', GLOBAL_PER_DAY, 24 * 60 * 60 * 1000));
   if (wait !== null) return NextResponse.json({ error: 'Too many imports right now, try again later.', retryAfterSec: wait }, { status: 429 });
 
   try {

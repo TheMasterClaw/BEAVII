@@ -113,6 +113,7 @@ export default function EtfDirectoryPage() {
               <Link href={`/dashboard/etfs/${e.address}`} className="group block">
                 <FundCover
                   address={e.address}
+                  src={e.coverUrl}
                   label={account && e.manager.toLowerCase() === account ? 'You manage this' : undefined}
                   sizes="(min-width: 1280px) 30vw, (min-width: 640px) 45vw, 100vw"
                   className="transition-transform duration-500 group-hover:scale-[1.01]"

@@ -21,7 +21,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ nam
     }
     return NextResponse.json({ ok: true, tool: name, result: await callTool(ctx, name, args) });
   } catch (e) {
-    const err = e instanceof ToolError ? e : new ToolError((e as Error).message, 500);
+    if (!(e instanceof ToolError)) console.error(`POST /api/agents/v1/tools/${name} failed`, e);
+    const err = e instanceof ToolError ? e : new ToolError('internal error; try again later', 500);
     const headers = err.retryAfter ? { 'Retry-After': String(err.retryAfter) } : undefined;
     return NextResponse.json({ ok: false, tool: name, error: err.message }, { status: err.status, headers });
   }

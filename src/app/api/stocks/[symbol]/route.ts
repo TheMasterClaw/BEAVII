@@ -3,13 +3,15 @@ import { ethers } from 'ethers';
 import { EXCHANGE_ADDRESS, HAS_EXCHANGE, findStock } from '@/config/base-sepolia';
 import { FACTORY_DEPLOYED, holdersOf } from '@/lib/etf';
 import { exchangeIface, multicall } from '@/lib/stock-vault';
-import { HISTORY_RANGES, fetchUnderlyingHistory, yahooTicker, type HistoryRange } from '@/lib/stock-history';
+import { HISTORY_RANGES, INTRADAY_RANGES, fetchIntradayHistory, fetchUnderlyingHistory, yahooTicker, type HistoryRange, type IntradayRange } from '@/lib/stock-history';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * GET /api/stocks/:symbol[?range=1mo|3mo|1y]  (symbol: AAPLc, tAAPLc, or the token address)
- * -> { stock, onchain: { listed, price, ageSec }, history: { range, ticker, points }, holders: [...] }
+ * GET /api/stocks/:symbol[?range=1d|1w|1mo|3mo|1y]  (symbol: AAPLc, tAAPLc, or the token address)
+ * -> { stock, onchain: { listed, price, ageSec }, history: { range, ticker, points, volume, volume24h, source, venue }, holders: [...] }
+ * 1d/1w are intraday and 24/7: the real token's Base pool (price + USD volume), else extended-hours quotes.
+ * 1mo/3mo/1y are the underlying's daily closes (no volume).
  * Each part degrades on its own: a Yahoo outage still returns the onchain data and holders.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ symbol: string }> }) {
@@ -18,7 +20,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ symb
   const stock = findStock(raw) ?? findStock(raw.replace(/^t/, ''));
   if (!stock?.address) return NextResponse.json({ error: `unknown stock ${raw}` }, { status: 404 });
   const rangeParam = req.nextUrl.searchParams.get('range') ?? '3mo';
-  const range = (rangeParam in HISTORY_RANGES ? rangeParam : '3mo') as HistoryRange;
+  const intraday = rangeParam in INTRADAY_RANGES;
+  const range = (intraday || rangeParam in HISTORY_RANGES ? rangeParam : '3mo') as HistoryRange | IntradayRange;
 
   const [onchain, history, holders] = await Promise.allSettled([
     HAS_EXCHANGE
@@ -28,7 +31,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ symb
           { target: EXCHANGE_ADDRESS, iface: exchangeIface, fn: 'priceUpdatedAt', args: [stock.address] },
         ])
       : Promise.resolve([false, null, null]),
-    fetchUnderlyingHistory(stock, range),
+    intraday
+      ? fetchIntradayHistory(stock, range as IntradayRange)
+      : fetchUnderlyingHistory(stock, range as HistoryRange).then((points) => ({ points, volume: [], volume24h: null, source: 'yahoo' as const, venue: 'Yahoo Finance, daily close', pool: null })),
     FACTORY_DEPLOYED ? holdersOf(stock.address) : Promise.resolve([]),
   ]);
 
@@ -51,7 +56,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ symb
       history: {
         range,
         ticker: yahooTicker(stock),
-        points: history.status === 'fulfilled' ? history.value : [],
+        ...(history.status === 'fulfilled' ? history.value : { points: [], volume: [], volume24h: null, source: null, venue: null, pool: null }),
         error: history.status === 'rejected' ? 'Market history is unavailable right now' : null,
       },
       holders: holders.status === 'fulfilled' ? holders.value : null,

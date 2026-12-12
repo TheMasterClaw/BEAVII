@@ -93,7 +93,7 @@ export function Leaderboard({ etfs, history, you, hideManager }: { etfs: EtfSumm
                 <td className="py-3 pr-3 font-mono text-xs text-brand tabular-nums">{String(i + 1).padStart(2, '0')}</td>
                 <td className="py-3 pr-4">
                   <Link href={`/dashboard/etfs/${etf.address}`} className="group flex items-center gap-3">
-                    <Image src={coverFor(etf.address).src} alt="" width={36} height={36} sizes="36px" className="h-9 w-9 shrink-0 rounded-[2px] object-cover" />
+                    <Image src={etf.coverUrl || coverFor(etf.address).src} alt="" width={36} height={36} sizes="36px" unoptimized={Boolean(etf.coverUrl)} className="h-9 w-9 shrink-0 rounded-[2px] object-cover" />
                     <span className="min-w-0">
                       <span className="block truncate font-display text-xl leading-tight group-hover:text-brand">{etf.name}</span>
                       <span className="font-mono text-[11px] text-muted-foreground">

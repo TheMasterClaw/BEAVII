@@ -108,7 +108,7 @@ function RootLayoutInner({ children }: RootLayoutContentProps) {
                   <span className="font-display text-6xl leading-none tracking-tight sm:text-7xl">BEAVII</span>
                 </Link>
                 <p className="mt-4 max-w-md text-sm text-muted-foreground">
-                  Tokenized-stock index funds on Base, published by a beaver who reads the prospectus.
+                  Investor Traded Funds of tokenized stocks on Base, published by a beaver who reads the prospectus.
                 </p>
               </div>
               <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label="Footer">

@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
           ok(msg.id, { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }], structuredContent: result, isError: false }),
         );
       } catch (e) {
-        const err = e instanceof ToolError ? e : new ToolError((e as Error).message, 500);
+        const err = e instanceof ToolError ? e : new ToolError('internal error running this tool; try again later', 500);
         if (err.status === 404) return NextResponse.json(fail(msg.id, -32602, err.message));
         // Tool failures are reported in-band so the model can see and react to them.
         return NextResponse.json(ok(msg.id, { content: [{ type: 'text', text: `Error: ${err.message}` }], isError: true }));

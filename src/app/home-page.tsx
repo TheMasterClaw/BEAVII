@@ -12,35 +12,43 @@ import { BASE_SEPOLIA } from '@/config/base-sepolia';
 import { bpsToPct, isTestFund, type EtfDetail, type EtfSummary } from '@/lib/etf-shared';
 import { SectionHead } from '@/components/ui/section-head';
 
-// "The Beaver Ledger" landing (.stitch/DESIGN.md). Every number on this page is live from the chain.
+// "The Beaver Ledger" landing (.stitch/DESIGN.md). Every number on this page is live from the chain; page.tsx
+// reads it on the server so the first paint already has it.
 
 const usd = (n: number, max = 2) =>
   n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n >= 1000 ? 0 : max });
 
-function useLedger() {
-  const [funds, setFunds] = useState<EtfSummary[] | null>(null);
-  const [flagship, setFlagship] = useState<EtfDetail | null>(null);
+export type LedgerData = { funds: EtfSummary[] | null; flagship: EtfDetail | null };
+
+/** Funds, largest first, and the largest one's detail. Starts from the server's copy; fetches only what it lacks. */
+function useLedger(initial: LedgerData) {
+  const [funds, setFunds] = useState<EtfSummary[] | null>(initial.funds);
+  const [flagship, setFlagship] = useState<EtfDetail | null>(initial.flagship);
   useEffect(() => {
+    if (initial.funds && (initial.flagship || initial.funds.length === 0)) return;
     let live = true;
     (async () => {
       try {
-        const res = await fetch('/api/etfs');
-        const body = (await res.json()) as { etfs?: EtfSummary[] };
-        const list = (body.etfs ?? []).filter((e) => !isTestFund(e)).sort((a, b) => b.totalValueUsd - a.totalValueUsd);
-        if (!live) return;
-        setFunds(list);
+        let list = initial.funds;
+        if (!list) {
+          const res = await fetch('/api/etfs');
+          const body = (await res.json()) as { etfs?: EtfSummary[] };
+          list = (body.etfs ?? []).filter((e) => !isTestFund(e)).sort((a, b) => b.totalValueUsd - a.totalValueUsd);
+          if (!live) return;
+          setFunds(list);
+        }
         if (list[0]) {
           const d = await fetch(`/api/etfs/${list[0].address}`).then((r) => r.json());
           if (live) setFlagship(d as EtfDetail);
         }
       } catch {
-        if (live) setFunds([]);
+        if (live) setFunds((f) => f ?? []);
       }
     })();
     return () => {
       live = false;
     };
-  }, []);
+  }, [initial]);
   return { funds, flagship };
 }
 
@@ -98,7 +106,7 @@ function CoverStory({ fund }: { fund: EtfDetail | null }) {
   return (
     <Link href={`/dashboard/etfs/${fund.address}`} className="group block">
       <figure>
-        <FundCover address={fund.address} label="Cover story" priority sizes="(min-width: 1024px) 40vw, 100vw" className="transition-transform duration-500 group-hover:scale-[1.01]" />
+        <FundCover address={fund.address} src={fund.coverUrl} label="Cover story" priority sizes="(min-width: 1024px) 40vw, 100vw" className="transition-transform duration-500 group-hover:scale-[1.01]" />
         <figcaption className="mt-4">
           <div className="flex items-baseline justify-between gap-3 border-b border-foreground/15 pb-3">
             <span className="font-display text-3xl leading-tight group-hover:text-brand">{fund.name}</span>
@@ -161,9 +169,9 @@ const fees = [
   ['Protocol', '20% of fees', 'The manager keeps the other 80%'],
 ];
 
-export default function HomePage() {
+export function HomePage({ initial }: { initial: LedgerData }) {
   const { isAuthenticated } = useWalletAuth();
-  const { funds, flagship } = useLedger();
+  const { funds, flagship } = useLedger(initial);
   const shelf = (funds ?? []).slice(0, 6);
 
   return (
@@ -183,7 +191,7 @@ export default function HomePage() {
           <div className="mt-10 grid gap-8 border-t border-foreground/15 pt-8 sm:grid-cols-[1fr_auto] sm:items-end">
             <p className="max-w-md text-lg leading-relaxed text-muted-foreground">
               <span className="text-foreground">Buy a basket of tokenized stocks in one transaction,</span> or launch your
-              own ITF on Base and earn its fees.
+              own <abbr title="Investor Traded Fund" className="no-underline">ITF</abbr> on Base and earn its fees.
             </p>
             <div className="flex flex-wrap items-center gap-5">
               <Button size="lg" asChild>
@@ -258,7 +266,7 @@ export default function HomePage() {
               f ? (
                 <li key={f.address}>
                   <Link href={`/dashboard/etfs/${f.address}`} className="group block">
-                    <FundCover address={f.address} label={`No. ${i + 1}`} className="transition-transform duration-500 group-hover:scale-[1.01]" />
+                    <FundCover address={f.address} src={f.coverUrl} label={`No. ${i + 1}`} className="transition-transform duration-500 group-hover:scale-[1.01]" />
                     <div className="mt-4 flex items-baseline justify-between gap-3">
                       <span className="truncate font-display text-2xl group-hover:text-brand">{f.name}</span>
                       <span className="shrink-0 font-mono text-xs text-muted-foreground">{f.symbol}</span>

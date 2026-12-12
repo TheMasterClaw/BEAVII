@@ -83,7 +83,7 @@ describe('GET /api/stocks', () => {
   });
 });
 
-describe('ETFs', () => {
+describe('ITFs', () => {
   test('GET /api/etfs lists the flagship with consistent numbers', async () => {
     const r = await api('/api/etfs');
     expect(r.status).toBe(200);
@@ -104,7 +104,7 @@ describe('ETFs', () => {
     expect(r.body.account).toMatchObject({ address: STRANGER, shares: 0, isManager: false });
     expect(typeof r.body.paused).toBe('boolean');
   });
-  test('detail: lowercase address works, non-ETF is a 404, bad input is a 400', async () => {
+  test('detail: lowercase address works, non-ITF is a 404, bad input is a 400', async () => {
     expect((await api(`/api/etfs/${FLAGSHIP.toLowerCase()}`)).status).toBe(200);
     expect((await api(`/api/etfs/${STRANGER}`)).status).toBe(404);
     expect((await api(`/api/etfs/${DEP.cashToken.address}`)).status).toBe(404);

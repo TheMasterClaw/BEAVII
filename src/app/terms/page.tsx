@@ -36,7 +36,7 @@ export default function TermsPage() {
           any listed company.
         </li>
         <li>
-          ITFs (index token funds) are smart-contract baskets on a test network. They are not exchange-traded funds or
+          ITFs (Investor Traded Funds) are smart-contract baskets on a test network. They are not exchange-traded funds or
           registered investment funds of any kind. &quot;Managers&quot; and &quot;fees&quot; are simulated.
         </li>
         <li>Nothing in the app is an offer to sell or a solicitation to buy any security or financial product.</li>
