@@ -29,7 +29,7 @@ function RootLayoutInner({ children }: RootLayoutContentProps) {
     ['Explore ITFs', '/dashboard/etfs'],
     ['Portfolio', '/dashboard'],
     ['Stocks', '/dashboard/stocks'],
-    ['Agents', '/dashboard/agents'],
+    // ['Agents', '/dashboard/agents'], // hidden for now
   ] as const;
 
   return (

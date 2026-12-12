@@ -15,6 +15,7 @@ import {
 } from 'wagmi/actions';
 import { BASE_SEPOLIA_CHAIN_ID } from '@/config/base-sepolia';
 import { wagmiConfig } from '@/config/reown';
+import { BUILDER_DATA_SUFFIX } from '@/config/builder-code';
 
 export interface ContractCall {
   address: string;
@@ -92,12 +93,14 @@ export function useInjectedWallet() {
       const estimate = await estimateGas(wagmiConfig, {
         account: from,
         to: call.address as Address,
-        data: encodeFunctionData({ abi: call.abi, functionName: call.functionName, args: call.args } as never),
+        data: (encodeFunctionData({ abi: call.abi, functionName: call.functionName, args: call.args } as never) +
+          BUILDER_DATA_SUFFIX.slice(2)) as Hex,
         value: call.value,
         chainId,
       } as never);
       const gas = (estimate * BigInt(13)) / BigInt(10) + BigInt(20_000);
-      return confirm(await writeContract(wagmiConfig, { ...(request as object), gas } as never));
+      // Credit the transaction to our Base Builder Code (ERC-8021 calldata suffix).
+      return confirm(await writeContract(wagmiConfig, { ...(request as object), gas, dataSuffix: BUILDER_DATA_SUFFIX } as never));
     },
     [ensureBaseSepolia],
   );

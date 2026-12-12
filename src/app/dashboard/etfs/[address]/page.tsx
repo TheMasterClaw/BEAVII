@@ -194,7 +194,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="flex min-w-0 items-end gap-5">
           <div className="shrink-0">
-            <FundCover address={etf.address} src={newCover ?? etf.coverUrl} theme={coverTheme(etf)} sizes="128px" priority className="h-24 w-24 sm:h-32 sm:w-32" />
+            <FundCover address={etf.address} src={newCover ?? etf.coverUrl} theme={coverTheme(etf)} symbol={etf.symbol} sizes="128px" priority className="h-24 w-24 sm:h-32 sm:w-32" />
             {me?.isManager && (
               <label className={`mt-2 flex cursor-pointer items-center justify-center gap-1 text-xs text-muted-foreground hover:text-foreground ${busy ? 'pointer-events-none opacity-50' : ''}`}>
                 <ImagePlus className="h-3.5 w-3.5" />

@@ -106,7 +106,7 @@ function CoverStory({ fund }: { fund: EtfDetail | null }) {
   return (
     <Link href={`/dashboard/etfs/${fund.address}`} className="group block">
       <figure>
-        <FundCover address={fund.address} src={fund.coverUrl} theme={coverTheme(fund)} label="Cover story" priority sizes="(min-width: 1024px) 40vw, 100vw" className="transition-transform duration-500 group-hover:scale-[1.01]" />
+        <FundCover address={fund.address} src={fund.coverUrl} theme={coverTheme(fund)} symbol={fund.symbol} label="Cover story" priority sizes="(min-width: 1024px) 40vw, 100vw" className="transition-transform duration-500 group-hover:scale-[1.01]" />
         <figcaption className="mt-4">
           <div className="flex items-baseline justify-between gap-3 border-b border-foreground/15 pb-3">
             <span className="font-display text-3xl leading-tight group-hover:text-brand">{fund.name}</span>
@@ -266,7 +266,7 @@ export function HomePage({ initial }: { initial: LedgerData }) {
               f ? (
                 <li key={f.address}>
                   <Link href={`/dashboard/etfs/${f.address}`} className="group block">
-                    <FundCover address={f.address} src={f.coverUrl} theme={coverTheme(f)} label={`No. ${i + 1}`} className="transition-transform duration-500 group-hover:scale-[1.01]" />
+                    <FundCover address={f.address} src={f.coverUrl} theme={coverTheme(f)} symbol={f.symbol} label={`No. ${i + 1}`} className="transition-transform duration-500 group-hover:scale-[1.01]" />
                     <div className="mt-4 flex items-baseline justify-between gap-3">
                       <span className="truncate font-display text-2xl group-hover:text-brand">{f.name}</span>
                       <span className="shrink-0 font-mono text-xs text-muted-foreground">{f.symbol}</span>
@@ -347,10 +347,12 @@ export function HomePage({ initial }: { initial: LedgerData }) {
                 <span className="font-semibold text-foreground">Selling always works.</span> Sell at NAV for tUSDC,
                 or take the stocks themselves, even if a manager pauses the fund.
               </p>
+              {/* Hidden for now, with the Agents nav entry.
               <p className="leading-relaxed text-muted-foreground">
                 <span className="font-semibold text-foreground">Agents get a leash.</span> Give your own AI agent a scoped
                 account with spending limits, sell caps and rebalancing rights you control.
               </p>
+              */}
             </div>
             <p className="mt-8 border-l-2 border-brand pl-4 text-sm leading-relaxed text-muted-foreground">
               Every token here is on {BASE_SEPOLIA.name} and has no value. Test stocks are simulated mirrors, not shares.
