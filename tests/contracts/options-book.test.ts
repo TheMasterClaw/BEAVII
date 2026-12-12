@@ -13,13 +13,18 @@ import path from 'node:path';
 import { ethers } from 'ethers';
 import { listedExpiries } from '@/lib/options-math';
 
+/** A dev-key signer that tracks its own nonce (a bare Wallet can reuse one between back-to-back txs on anvil). */
+type TestSigner = ethers.NonceManager & { address: string };
+const testSigner = (key: string, provider: ethers.Provider): TestSigner =>
+  Object.assign(new ethers.NonceManager(new ethers.Wallet(key, provider)), { address: new ethers.Wallet(key).address });
+
 const ANVIL = process.env.ANVIL_BIN || 'anvil';
 const hasAnvil = spawnSync(ANVIL, ['--version']).status === 0;
 const root = path.resolve(import.meta.dir, '../..');
 const PORT = 19545 + Math.floor(Math.random() * 1000);
 const KEYS = [
   '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80', // owner
-  '0x59c6995e998f97a5a0044966f0945389dc9ac5924f6aaa6f28dbc4a3a1d4b0b7d', // writer
+  '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d', // writer
   '0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a', // buyer
 ];
 const TREASURY = '0x000000000000000000000000000000000000fee5';
@@ -35,15 +40,15 @@ let stock: ethers.Contract;
 let feed: ethers.Contract;
 let book: ethers.Contract;
 let iface: ethers.Interface;
-let writer: ethers.Wallet;
-let buyer: ethers.Wallet;
+let writer: TestSigner;
+let buyer: TestSigner;
 
 async function deploy(a: { abi: ethers.InterfaceAbi; bytecode: string }, signer: ethers.Signer, ...args: unknown[]) {
   const c = await new ethers.ContractFactory(a.abi, a.bytecode, signer).deploy(...args);
   await c.waitForDeployment();
   return c as unknown as ethers.Contract;
 }
-const as = (c: ethers.Contract, w: ethers.Wallet) => c.connect(w) as ethers.Contract;
+const as = (c: ethers.Contract, w: ethers.Signer) => c.connect(w) as ethers.Contract;
 async function now() {
   return Number((await provider.getBlock('latest'))!.timestamp);
 }
@@ -90,9 +95,9 @@ describe.skipIf(!hasAnvil)('OptionsBook on anvil', () => {
         await new Promise((r) => setTimeout(r, 100));
       }
     }
-    const owner = new ethers.Wallet(KEYS[0], provider);
-    writer = new ethers.Wallet(KEYS[1], provider);
-    buyer = new ethers.Wallet(KEYS[2], provider);
+    const owner = testSigner(KEYS[0], provider);
+    writer = testSigner(KEYS[1], provider);
+    buyer = testSigner(KEYS[2], provider);
     cash = await deploy(art('MockCash'), owner);
     stock = await deploy(art('MockStock'), owner);
     feed = await deploy(art('MockFeed'), owner);

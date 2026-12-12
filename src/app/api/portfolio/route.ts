@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: NextRequest) {
   const account = req.nextUrl.searchParams.get('account');
   if (!account || !ethers.isAddress(account)) return NextResponse.json({ error: 'account must be an address' }, { status: 400 });
-  if (!FACTORY_DEPLOYED) return NextResponse.json({ deployed: false, account, cash: 0, positions: [], managed: [] });
+  if (!FACTORY_DEPLOYED) return NextResponse.json({ deployed: false, account, cash: 0, positions: [], managed: [], tokens: [] });
   try {
     return NextResponse.json({ deployed: true, ...(await readPortfolio(ethers.getAddress(account))) });
   } catch (e) {

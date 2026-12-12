@@ -388,7 +388,7 @@ function AgentCard({ a, busy, actions }: { a: AgentStatus; busy: string | null; 
         )}
 
         {relevant.length > 0 && (
-          <Section title="ITF permissions" hint="Sell: it may redeem up to this many of your shares (cash comes to you). Rebalance: ITFs you manage.">
+          <Section title="ITF permissions" hint="Sell: it may sell up to this many of your shares (cash comes to you). Rebalance: ITFs you manage.">
             <ul className="divide-y rounded-md border">
               {relevant.map((e) => (
                 <EtfPermissionRow key={e.address} a={a} e={e} busy={busy} actions={actions} />

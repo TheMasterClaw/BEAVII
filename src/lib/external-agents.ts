@@ -352,7 +352,7 @@ export const AGENT_TOOLS: AgentTool[] = [
   {
     name: 'sell_etf',
     description:
-      'Redeem ITF shares for tUSDC at NAV. sharesOf "agent" sells your own shares (cash stays with you). sharesOf "owner" sells ' +
+      'Sell ITF shares for tUSDC at NAV. sharesOf "agent" sells your own shares (cash stays with you). sharesOf "owner" sells ' +
       "your owner's shares within the allowance they granted, and the cash goes straight to the owner. Pass `shares` or `all: true`.",
     kind: 'write',
     inputSchema: {

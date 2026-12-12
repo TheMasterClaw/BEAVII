@@ -47,6 +47,8 @@ export function PortfolioCharts({ data }: { data: Portfolio }) {
       .filter((p) => featured.has(p.etf.address.toLowerCase()))
       .map((p) => ({ id: p.etf.address, label: p.etf.symbol, sub: p.etf.name, value: p.valueUsd, color: colorOf(p.etf.address) })),
     { id: 'other', label: `Other ITFs (${rest.length})`, value: rest.reduce((a, p) => a + p.valueUsd, 0), color: VIZ_OTHER },
+    // Slots 1-4 are ITFs and 6 is cash, so stocks held directly take slot 5.
+    { id: 'tokens', label: `Stocks in wallet (${(data.tokens ?? []).length})`, value: (data.tokens ?? []).reduce((a, t) => a + t.valueUsd, 0), color: VIZ_SLOTS[4] },
     { id: 'cash', label: 'Cash', sub: 'tUSDC', value: data.cash, color: VIZ_SLOTS[VIZ_SLOTS.length - 1] },
   ].filter((p) => p.value > 0);
 
@@ -67,7 +69,7 @@ export function PortfolioCharts({ data }: { data: Portfolio }) {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="text-base">Where your money is</CardTitle>
-            <CardDescription>ITF positions at current NAV, plus test cash.</CardDescription>
+            <CardDescription>ITF positions at current NAV, stocks in your wallet, and test cash.</CardDescription>
           </CardHeader>
           <CardContent>
             <AllocationBar parts={parts} label="Portfolio allocation" format={(v) => fmtUsd(v)} />

@@ -42,3 +42,7 @@
 - New: A-01..A-11 | Resolved since last: N-01, N-02, N-03, N-05, F-08 (mostly) | Persistent: F-03 contract side (A-02), F-09 (A-11), F-02/F-06 onchain (A-01)
 - Key: agent key still directly authorized on the exchange and holds MINT_ROLE (deploy-guards phase 2 never ran); price ages still 7d/4d; StockDesk (undeployed) mints cash at hourly prices behind a 0.10% fee
 - Confidence gate: 2/10
+
+### 2026-12-12 remediation
+- A-01 fixed: deploy-guards.mjs phase 2 run. Agent key de-authorized on the exchange (tx 0x39abf051…621a) and MINT_ROLE revoked on 416 tokens (the other 306 never had it). Re-plan shows 0/722 left; onchain: exchange.authorizedAgents(agent)=false, PriceGuard=true, agent MINT on tUSDC/tAALc=false, faucet MINT=true. The first run stopped once on a public-RPC nonce lag; the re-run finished.
+- A-09 fixed: .env.local chmod 600.

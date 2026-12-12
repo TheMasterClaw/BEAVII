@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useWalletAuth } from '@/hooks/use-wallet-auth';
 import { Button } from '@/components/ui/button';
-import { FundCover } from '@/components/FundCover';
+import { FundCover, coverTheme } from '@/components/FundCover';
 import { BrandMark } from '@/components/BrandMark';
 import { BASE_SEPOLIA } from '@/config/base-sepolia';
 import { bpsToPct, isTestFund, type EtfDetail, type EtfSummary } from '@/lib/etf-shared';
@@ -106,7 +106,7 @@ function CoverStory({ fund }: { fund: EtfDetail | null }) {
   return (
     <Link href={`/dashboard/etfs/${fund.address}`} className="group block">
       <figure>
-        <FundCover address={fund.address} src={fund.coverUrl} label="Cover story" priority sizes="(min-width: 1024px) 40vw, 100vw" className="transition-transform duration-500 group-hover:scale-[1.01]" />
+        <FundCover address={fund.address} src={fund.coverUrl} theme={coverTheme(fund)} label="Cover story" priority sizes="(min-width: 1024px) 40vw, 100vw" className="transition-transform duration-500 group-hover:scale-[1.01]" />
         <figcaption className="mt-4">
           <div className="flex items-baseline justify-between gap-3 border-b border-foreground/15 pb-3">
             <span className="font-display text-3xl leading-tight group-hover:text-brand">{fund.name}</span>
@@ -150,7 +150,7 @@ const steps = [
   },
   {
     title: 'Buy an ITF',
-    body: 'Pick a basket. Your tUSDC buys every stock in it at NAV, in a single transaction. Redeem for cash or the stocks themselves.',
+    body: 'Pick a basket. Your tUSDC buys every stock in it at NAV, in a single transaction. Sell for cash or take the stocks themselves.',
     href: '/dashboard/etfs',
     cta: 'Explore',
   },
@@ -165,7 +165,7 @@ const steps = [
 const fees = [
   ['Management', 'up to 5% / yr', 'Streamed as new shares, so the manager owns rate × time of AUM'],
   ['Entry', 'up to 1%', 'Taken from the shares minted on each deposit'],
-  ['Exit', 'up to 1%', 'Taken from the shares redeemed'],
+  ['Exit', 'up to 1%', 'Taken from the shares sold'],
   ['Protocol', '20% of fees', 'The manager keeps the other 80%'],
 ];
 
@@ -266,7 +266,7 @@ export function HomePage({ initial }: { initial: LedgerData }) {
               f ? (
                 <li key={f.address}>
                   <Link href={`/dashboard/etfs/${f.address}`} className="group block">
-                    <FundCover address={f.address} src={f.coverUrl} label={`No. ${i + 1}`} className="transition-transform duration-500 group-hover:scale-[1.01]" />
+                    <FundCover address={f.address} src={f.coverUrl} theme={coverTheme(f)} label={`No. ${i + 1}`} className="transition-transform duration-500 group-hover:scale-[1.01]" />
                     <div className="mt-4 flex items-baseline justify-between gap-3">
                       <span className="truncate font-display text-2xl group-hover:text-brand">{f.name}</span>
                       <span className="shrink-0 font-mono text-xs text-muted-foreground">{f.symbol}</span>
@@ -291,6 +291,22 @@ export function HomePage({ initial }: { initial: LedgerData }) {
                   <div className="mt-4 h-6 w-2/3 animate-pulse rounded bg-secondary" />
                 </li>
               )
+            )}
+            {funds && shelf.length > 0 && shelf.length < 3 && (
+              <li>
+                <Link
+                  href="/dashboard/create"
+                  className="group flex aspect-square flex-col items-center justify-center gap-3 rounded-sm border border-dashed border-foreground/25 p-8 text-center transition-colors hover:border-brand"
+                >
+                  <span className="font-display text-3xl group-hover:text-brand">Your ITF here</span>
+                  <span className="max-w-[16rem] text-sm text-muted-foreground">
+                    Pick up to 20 stocks, set your fees, and earn a share of the fund for running it.
+                  </span>
+                  <span className="mt-2 inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.08em] group-hover:text-brand">
+                    Launch one <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
+                </Link>
+              </li>
             )}
           </ul>
         )}
@@ -328,7 +344,7 @@ export function HomePage({ initial }: { initial: LedgerData }) {
             </table>
             <div className="mt-8 grid gap-6 sm:grid-cols-2">
               <p className="leading-relaxed text-muted-foreground">
-                <span className="font-semibold text-foreground">Redemption always works.</span> Redeem at NAV for tUSDC,
+                <span className="font-semibold text-foreground">Selling always works.</span> Sell at NAV for tUSDC,
                 or take the stocks themselves, even if a manager pauses the fund.
               </p>
               <p className="leading-relaxed text-muted-foreground">

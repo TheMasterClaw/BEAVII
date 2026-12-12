@@ -1,11 +1,11 @@
 'use client';
 
 import { use, useEffect, useMemo, useState } from 'react';
-import { useApi } from '@/hooks/use-api';
+import { useApi, useInvalidateApi } from '@/hooks/use-api';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { formatEther, parseEther, parseUnits, zeroAddress } from 'viem';
-import { ArrowDownToLine, ArrowUpFromLine, Coins, ExternalLink, ImagePlus, RefreshCw, Scale, Wallet } from 'lucide-react';
+import { formatEther, parseEther, parseEventLogs, parseUnits, zeroAddress } from 'viem';
+import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Coins, ExternalLink, ImagePlus, RefreshCw, Scale, Wallet } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +24,7 @@ import { looksLikeAddress, useImportedAssets } from '@/hooks/use-imported-assets
 import { ActivityFeed } from '@/components/activity/activity-feed';
 import { ManagerName } from '@/components/social/manager-name';
 import { FeeEarnings, PRESETS, RebalancePreview, presetWeights } from '@/components/etf/manager-tools';
-import { FundCover } from '@/components/FundCover';
+import { FundCover, coverTheme } from '@/components/FundCover';
 import { COVER_ACCEPT, prepareCover, uploadCover } from '@/lib/fund-covers/client';
 
 const usd = (n: number | null | undefined, max = 2) =>
@@ -33,6 +33,8 @@ const qty = (n: number | string, max = 4) => Number(n).toLocaleString('en-US', {
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 type Status = { kind: 'ok' | 'err'; msg: string; tx?: string } | null;
+/** A confirmed buy or sell; a buy's shares come from the vault's Deposited event in the receipt. */
+type Trade = { side: 'buy' | 'sell'; paid: number; shares: number; inKind?: boolean; tx: string };
 
 export default function EtfDetailPage({ params }: { params: Promise<{ address: string }> }) {
   const { address } = use(params);
@@ -45,6 +47,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
   const etf = detail.data ?? null;
   const loadError = detail.error?.message ?? null;
   const load = detail.refresh;
+  const invalidate = useInvalidateApi();
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(
     justCreated
@@ -76,14 +79,19 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
   const [depositAmt, setDepositAmt] = useState('100');
   const [redeemAmt, setRedeemAmt] = useState('');
   const [inKind, setInKind] = useState(false);
+  const [side, setSide] = useState<'buy' | 'sell'>('buy');
+  const [trade, setTrade] = useState<Trade | null>(null);
 
   const run = async (label: string, fn: () => Promise<string | undefined>) => {
     setBusy(label);
     setStatus(null);
     try {
       const tx = await fn();
-      setStatus({ kind: 'ok', msg: `${label} confirmed`, tx });
+      // Buys and sells show their own confirmation in the trade widget, next to where the user clicked.
+      setStatus(label === 'Buy' || label === 'Sell' ? null : { kind: 'ok', msg: `${label} confirmed`, tx });
       await load();
+      // Holdings changed: the ITFs list and portfolio read /api/portfolio, so drop their cached copy.
+      invalidate('/api/portfolio');
     } catch (e) {
       setStatus({ kind: 'err', msg: `${label} failed: ${txErrorMessage(e)}` });
     } finally {
@@ -113,8 +121,9 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
       return body.txHashes?.[0];
     });
 
-  const deposit = () =>
-    run('Buy', async () => {
+  const deposit = () => {
+    setTrade(null);
+    return run('Buy', async () => {
       const amount = parseUnits(depositAmt, CASH_TOKEN.decimals);
       const cash = { address: CASH_TOKEN.address, abi: b20Abi };
       if ((await read<bigint>({ ...cash, functionName: 'allowance', args: [account, address] })) < amount) {
@@ -123,23 +132,41 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
       // Quote at the onchain NAV right before sending: if a price sync moves it more than 1%, the buy reverts.
       const [{ nav, entryBps }, factory] = await Promise.all([quoteInputs(), read<string>({ address, abi: vaultAbi, functionName: 'factory' })]);
       const min = minSharesOut(nav, entryBps, amount, CASH_TOKEN.decimals);
-      if (!isLegacyFactory(factory)) return send('depositWithMin', [CASH_TOKEN.address, amount, min]);
-      // Older vaults have no depositWithMin: dry-run deposit() and hold it to the same minimum before sending.
-      const out = await read<bigint>({ address, abi: vaultAbi, functionName: 'deposit', args: [CASH_TOKEN.address, amount], account });
-      if (out < min) throw new Error('The price moved more than 1% since your quote. Try again.');
-      return send('deposit', [CASH_TOKEN.address, amount]);
+      const v = { address, abi: vaultAbi };
+      let receipt;
+      if (!isLegacyFactory(factory)) {
+        receipt = await write({ ...v, functionName: 'depositWithMin', args: [CASH_TOKEN.address, amount, min] });
+      } else {
+        // Older vaults have no depositWithMin: dry-run deposit() and hold it to the same minimum before sending.
+        const out = await read<bigint>({ ...v, functionName: 'deposit', args: [CASH_TOKEN.address, amount], account });
+        if (out < min) throw new Error('The price moved more than 1% since your quote. Try again.');
+        receipt = await write({ ...v, functionName: 'deposit', args: [CASH_TOKEN.address, amount] });
+      }
+      const [ev] = parseEventLogs({ abi: vaultAbi, eventName: 'Deposited', logs: receipt.logs });
+      const args = ev?.args as { shares?: bigint } | undefined;
+      setTrade({
+        side: 'buy',
+        paid: Number(depositAmt),
+        shares: args?.shares != null ? Number(formatEther(args.shares)) : Number.NaN,
+        tx: receipt.transactionHash,
+      });
+      return receipt.transactionHash;
     });
+  };
 
-  const redeem = () =>
-    run('Redeem', async () => {
+  const redeem = () => {
+    setTrade(null);
+    return run('Sell', async () => {
       const kind = inKind || Boolean(etf?.paused);
       const shares = parseEther(redeemAmt);
       // In kind is a pro-rata transfer with no pricing, so only cash redemptions need a minimum.
       const minOut = kind ? BigInt(0) : await quoteInputs().then(({ nav, exitBps }) => minCashOut(nav, exitBps, shares, CASH_TOKEN.decimals));
       const hash = await send('withdraw', [shares, kind ? zeroAddress : CASH_TOKEN.address, minOut]);
+      setTrade({ side: 'sell', paid: 0, shares: Number(redeemAmt), inKind: kind, tx: hash });
       setRedeemAmt('');
       return hash;
     });
+  };
 
   if (loadError && !etf) {
     return (
@@ -167,7 +194,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="flex min-w-0 items-end gap-5">
           <div className="shrink-0">
-            <FundCover address={etf.address} src={newCover ?? etf.coverUrl} sizes="128px" priority className="h-24 w-24 sm:h-32 sm:w-32" />
+            <FundCover address={etf.address} src={newCover ?? etf.coverUrl} theme={coverTheme(etf)} sizes="128px" priority className="h-24 w-24 sm:h-32 sm:w-32" />
             {me?.isManager && (
               <label className={`mt-2 flex cursor-pointer items-center justify-center gap-1 text-xs text-muted-foreground hover:text-foreground ${busy ? 'pointer-events-none opacity-50' : ''}`}>
                 <ImagePlus className="h-3.5 w-3.5" />
@@ -246,7 +273,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
       {etf.pendingFees && (
         <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
           Fee change scheduled for {new Date(etf.pendingFeesEta * 1000).toLocaleString()}: management {bpsToPct(etf.pendingFees.managementFeeBps)}/yr, entry{' '}
-          {bpsToPct(etf.pendingFees.entryFeeBps)}, exit {bpsToPct(etf.pendingFees.exitFeeBps)}. You can redeem before then at the current fees.
+          {bpsToPct(etf.pendingFees.entryFeeBps)}, exit {bpsToPct(etf.pendingFees.exitFeeBps)}. You can sell before then at the current fees.
         </div>
       )}
 
@@ -267,47 +294,84 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base"><ArrowDownToLine className="h-4 w-4" /> Buy {etf.symbol}</CardTitle>
+        <Card className="lg:col-span-2">
+          <CardHeader className="gap-3">
+            <div role="tablist" aria-label="Trade" className="inline-flex w-fit rounded-lg border bg-card p-1 font-mono text-xs">
+              {(['buy', 'sell'] as const).map((t) => (
+                <button
+                  key={t}
+                  role="tab"
+                  aria-selected={side === t}
+                  onClick={() => setSide(t)}
+                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${side === t ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                >
+                  {t === 'buy' ? <ArrowDownToLine className="h-3.5 w-3.5" /> : <ArrowUpFromLine className="h-3.5 w-3.5" />}
+                  {t === 'buy' ? `Buy ${etf.symbol}` : `Sell ${etf.symbol}`}
+                </button>
+              ))}
+            </div>
             <CardDescription>
-              Pay tUSDC; the ITF buys each stock at NAV by weight.
-              {etf.fees.entryFeeBps > 0 && ` ${bpsToPct(etf.fees.entryFeeBps)} entry fee.`}
+              {side === 'buy' ? (
+                <>
+                  Pay tUSDC; the ITF buys each stock at NAV by weight.
+                  {etf.fees.entryFeeBps > 0 && ` ${bpsToPct(etf.fees.entryFeeBps)} entry fee.`}
+                </>
+              ) : (
+                <>
+                  Get tUSDC at NAV, or the stocks themselves (always available, even when paused).
+                  {etf.fees.exitFeeBps > 0 && ` ${bpsToPct(etf.fees.exitFeeBps)} exit fee.`}
+                </>
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
-            <div className="flex gap-2">
-              <Input inputMode="decimal" aria-label="tUSDC amount" value={depositAmt} onChange={(e) => setDepositAmt(e.target.value)} />
-              <span className="self-center text-sm text-muted-foreground">tUSDC</span>
-            </div>
-            <Button className="w-full" disabled={!canTx || etf.paused || !(Number(depositAmt) > 0)} onClick={deposit}>
-              {busy === 'Buy' ? 'Confirm in wallet…' : 'Approve & buy'}
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base"><ArrowUpFromLine className="h-4 w-4" /> Redeem</CardTitle>
-            <CardDescription>
-              Get tUSDC at NAV, or the stocks themselves (always available, even when paused).
-              {etf.fees.exitFeeBps > 0 && ` ${bpsToPct(etf.fees.exitFeeBps)} exit fee.`}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="flex gap-2">
-              <Input inputMode="decimal" placeholder="Shares" aria-label="Shares to redeem" value={redeemAmt} onChange={(e) => setRedeemAmt(e.target.value)} />
-              <Button variant="outline" size="sm" className="self-center" disabled={!me} onClick={() => setRedeemAmt(me ? formatEther(BigInt(me.sharesWei)) : '')}>
-                Max
-              </Button>
-            </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={inKind || etf.paused} disabled={etf.paused} onChange={(e) => setInKind(e.target.checked)} />
-              Redeem in kind (receive the stock tokens)
-            </label>
-            <Button className="w-full" disabled={!canTx || !(Number(redeemAmt) > 0)} onClick={redeem}>
-              {busy === 'Redeem' ? 'Confirm in wallet…' : 'Redeem'}
-            </Button>
+            {side === 'buy' ? (
+              <>
+                <div className="flex gap-2">
+                  <Input inputMode="decimal" aria-label="tUSDC amount" value={depositAmt} onChange={(e) => setDepositAmt(e.target.value)} />
+                  <span className="self-center text-sm text-muted-foreground">tUSDC</span>
+                </div>
+                <Button className="w-full" disabled={!canTx || etf.paused || !(Number(depositAmt) > 0)} onClick={deposit}>
+                  {busy === 'Buy' ? 'Confirm in wallet…' : 'Approve & buy'}
+                </Button>
+              </>
+            ) : (
+              <>
+                <div className="flex gap-2">
+                  <Input inputMode="decimal" placeholder="Shares" aria-label="Shares to sell" value={redeemAmt} onChange={(e) => setRedeemAmt(e.target.value)} />
+                  <Button variant="outline" size="sm" className="self-center" disabled={!me} onClick={() => setRedeemAmt(me ? formatEther(BigInt(me.sharesWei)) : '')}>
+                    Max
+                  </Button>
+                </div>
+                {me && <p className="text-xs text-muted-foreground">You hold {qty(me.shares)} {etf.symbol} ({usd(me.valueUsd)}).</p>}
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={inKind || etf.paused} disabled={etf.paused} onChange={(e) => setInKind(e.target.checked)} />
+                  Receive the stock tokens instead of tUSDC
+                </label>
+                <Button className="w-full" disabled={!canTx || !(Number(redeemAmt) > 0)} onClick={redeem}>
+                  {busy === 'Sell' ? 'Confirm in wallet…' : 'Sell'}
+                </Button>
+              </>
+            )}
+            {trade && trade.side === side && (
+              <div role="status" className="rounded-md border border-success/30 bg-success/10 px-3 py-2.5 text-sm">
+                <p className="flex items-center gap-1.5 font-medium">
+                  <CheckCircle2 className="h-4 w-4 text-success" /> {trade.side === 'buy' ? 'Purchase confirmed' : 'Sale confirmed'}
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  {trade.side === 'sell'
+                    ? `You sold ${qty(trade.shares)} ${etf.symbol}${trade.inKind ? ' for its stock tokens' : ''}.`
+                    : Number.isFinite(trade.shares)
+                      ? `You got ${qty(trade.shares)} ${etf.symbol} for ${qty(trade.paid, 2)} tUSDC.`
+                      : `You bought ${qty(trade.paid, 2)} tUSDC of ${etf.symbol}.`}
+                  {me && ` You now hold ${qty(me.shares)} ${etf.symbol} (${usd(me.valueUsd)}).`}
+                </p>
+                <p className="mt-1.5 flex gap-3 text-xs">
+                  <a className="underline" href={explorerUrl(trade.tx, 'tx')} target="_blank" rel="noreferrer">View transaction</a>
+                  <Link className="underline" href="/dashboard">See portfolio</Link>
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -363,7 +427,7 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
       <Card>
         <CardHeader>
           <CardTitle>Activity</CardTitle>
-          <CardDescription>Buys, redemptions, rebalances and changes to this ITF, from the chain.</CardDescription>
+          <CardDescription>Buys, sells, rebalances and changes to this ITF, from the chain.</CardDescription>
         </CardHeader>
         <CardContent>
           <ActivityFeed etfs={[etf.address]} you={account} limit={25} refreshKey={status} empty="No activity recorded yet. Buys and changes show up here once confirmed." />
@@ -442,7 +506,7 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Scale className="h-5 w-5" /> Manager console</CardTitle>
         <CardDescription>
-          Fees arrive as {etf.symbol} shares in {short(etf.feeRecipient)}. Redeem them like any holder to cash out.
+          Fees arrive as {etf.symbol} shares in {short(etf.feeRecipient)}. Sell them like any holder to cash out.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -593,7 +657,7 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
               >
                 {etf.paused ? 'Unpause ITF' : 'Pause deposits'}
               </Button>
-              <p className="mt-1 text-xs text-muted-foreground">Pausing stops deposits, cash redemptions and rebalancing. Holders can still redeem in kind.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Pausing stops buys, cash sales and rebalancing. Holders can still sell for the stock tokens.</p>
             </div>
           </div>
         </div>

@@ -7,7 +7,7 @@ export default function NetworkPage() {
     ['ITF factory', FACTORY_ADDRESS, 'Launches new ITFs (EIP-1167 clones)'],
     ['Stock exchange', EXCHANGE_ADDRESS, 'Shared NAV price feed; issues and retires stock tokens'],
     [`Flagship ITF (${STOCK_VAULT.symbol || 'bMAG7'})`, STOCK_VAULT.address, STOCK_VAULT.name],
-    [`Test cash (${CASH_TOKEN.symbol})`, CASH_TOKEN.address, 'What you buy and redeem ITFs with'],
+    [`Test cash (${CASH_TOKEN.symbol})`, CASH_TOKEN.address, 'What you buy and sell ITFs with'],
     ['Protocol agent', DEPLOYMENT.agentWallet, 'Syncs prices and rebalances the flagship'],
     ['B-20 factory', DEPLOYMENT.b20Factory || '0xB20f000000000000000000000000000000000000', 'Base precompile that created the stock tokens'],
   ].filter(([, addr]) => addr);

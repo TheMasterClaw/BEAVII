@@ -55,7 +55,7 @@ export default function PortfolioPage() {
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div>
         <h1 className="text-5xl leading-[0.95] sm:text-6xl">Portfolio</h1>
-        <p className="mt-1 text-muted-foreground">Your ITF holdings and the ITFs you manage on {BASE_SEPOLIA.name}.</p>
+        <p className="mt-1 text-muted-foreground">Your ITFs, the stocks in your wallet, and the ITFs you manage on {BASE_SEPOLIA.name}.</p>
       </div>
       {account && (
         <div className="flex flex-wrap gap-2">
@@ -104,7 +104,9 @@ export default function PortfolioPage() {
 
   const invested = (data?.positions ?? []).reduce((a, p) => a + p.valueUsd, 0);
   const earned = (data?.managed ?? []).reduce((a, e) => a + e.managerFeesUsd, 0);
-  const isNew = data && data.positions.length === 0 && data.managed.length === 0;
+  const tokens = data?.tokens ?? [];
+  const tokensValue = tokens.reduce((a, t) => a + t.valueUsd, 0);
+  const isNew = data && data.positions.length === 0 && data.managed.length === 0 && tokens.length === 0;
 
   return (
     <div className="space-y-6">
@@ -122,8 +124,9 @@ export default function PortfolioPage() {
       )}
       {error && <p className="text-sm text-destructive">{error}</p>}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Stat label="Invested in ITFs" value={data ? usd(invested) : '…'} sub={data ? `${data.positions.length} ITF${data.positions.length === 1 ? '' : 's'}` : undefined} />
+        <Stat label="Stocks in wallet" value={data ? usd(tokensValue) : '…'} sub={data ? `${tokens.length} token${tokens.length === 1 ? '' : 's'}` : undefined} />
         <Stat label="Cash" value={data ? `${qty(data.cash, 2)} tUSDC` : '…'} />
         <Stat label="ITFs you manage" value={data ? String(data.managed.length) : '…'} />
         <Stat label="Manager fees earned" value={data ? usd(earned) : '…'} sub="at value when paid" />
@@ -197,8 +200,71 @@ export default function PortfolioPage() {
                     <td className="py-2 pr-4 text-right font-medium tabular-nums">{usd(p.valueUsd)}</td>
                     <td className="py-2 text-right">
                       <Link className="inline-flex items-center gap-1 underline" href={`/dashboard/etfs/${p.etf.address}`}>
-                        Buy / redeem <ArrowRight className="h-3 w-3" />
+                        Buy / sell <ArrowRight className="h-3 w-3" />
                       </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      )}
+
+      {tokens.length > 0 && (
+        <Card>
+          <CardHeader className="flex flex-row items-start justify-between gap-4">
+            <div>
+              <CardTitle className="text-base">Stocks in your wallet</CardTitle>
+              <CardDescription>Tokens you hold directly, valued at the onchain exchange price.</CardDescription>
+            </div>
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/dashboard/stocks">Trade stocks</Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
+                <tr className="border-b">
+                  <th className="py-2 pr-4 font-medium">Asset</th>
+                  <th className="py-2 pr-4 text-right font-medium">Balance</th>
+                  <th className="py-2 pr-4 text-right font-medium">Price</th>
+                  <th className="py-2 pr-4 text-right font-medium">Value</th>
+                  <th className="py-2 text-right font-medium" />
+                </tr>
+              </thead>
+              <tbody>
+                {tokens.map((t) => (
+                  <tr key={t.token} className="border-b transition-colors last:border-0 hover:bg-secondary/40">
+                    <td className="py-2 pr-4">
+                      <div className="flex items-center gap-2">
+                        {t.iconUrl ? (
+                          <img src={t.iconUrl} alt="" className="h-6 w-6 shrink-0 rounded-full" loading="lazy" />
+                        ) : (
+                          <span className="h-6 w-6 shrink-0 rounded-full bg-secondary" aria-hidden="true" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="truncate font-medium">{t.name}</div>
+                          <div className="font-mono text-xs text-muted-foreground">
+                            {t.symbol}
+                            {t.kind === 'crypto' && <span className="ml-1.5 uppercase">· crypto</span>}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-2 pr-4 text-right tabular-nums">{qty(t.balance)}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums">{t.priceUsd !== null ? usd(t.priceUsd) : '—'}</td>
+                    <td className="py-2 pr-4 text-right font-medium tabular-nums">{t.priceUsd !== null ? usd(t.valueUsd) : '—'}</td>
+                    <td className="py-2 text-right">
+                      {t.imported ? (
+                        <a className="inline-flex items-center gap-1 underline" href={explorerUrl(t.token, 'token')} target="_blank" rel="noreferrer">
+                          Basescan <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : (
+                        <Link className="inline-flex items-center gap-1 underline" href={`/dashboard/stocks/${encodeURIComponent(t.symbol)}`}>
+                          Buy / sell <ArrowRight className="h-3 w-3" />
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -247,7 +313,7 @@ export default function PortfolioPage() {
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div>
               <CardTitle className="text-base">Your activity</CardTitle>
-              <CardDescription>Your buys, redemptions and launches, from the chain.</CardDescription>
+              <CardDescription>Your buys, sells and launches, from the chain.</CardDescription>
             </div>
             <Button variant="outline" size="sm" asChild>
               <Link href={`/dashboard/managers/${account}`}>Your public profile</Link>
@@ -259,7 +325,7 @@ export default function PortfolioPage() {
               you={account}
               etfNames={Object.fromEntries([...data.positions.map((p) => p.etf), ...data.managed].map((e) => [e.address.toLowerCase(), e.name]))}
               limit={15}
-              empty="Nothing recorded yet. Your next buy or redemption will show up here."
+              empty="Nothing recorded yet. Your next buy or sell will show up here."
             />
           </CardContent>
         </Card>
@@ -273,7 +339,7 @@ function HowItWorks() {
     <div className="grid gap-4 md:grid-cols-3">
       {[
         ['Stock baskets on Base', 'Each ITF is an ERC-20 share in a basket of tokenized stocks, priced at live NAV.'],
-        ['Buy and redeem at NAV', 'Pay tUSDC to buy; redeem for tUSDC or take the stocks themselves, even if the ITF is paused.'],
+        ['Buy and sell at NAV', 'Pay tUSDC to buy; sell for tUSDC or take the stocks themselves, even if the ITF is paused.'],
         ['Anyone can manage', 'Launch an ITF, set its weights and fees, and earn new shares as the fund grows.'],
       ].map(([t, b], i) => (
         <Card key={t}>

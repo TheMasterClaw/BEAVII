@@ -453,7 +453,7 @@ export function CreateETFForm() {
                 <dd className="tabular-nums font-semibold">{usd(yearlyMgmt + yearlyEntry)}</dd>
               </div>
             </dl>
-            <p className="text-xs text-muted-foreground">Plus exit fees on redemptions. Excludes price changes in the fee shares you hold.</p>
+            <p className="text-xs text-muted-foreground">Plus exit fees on sells. Excludes price changes in the fee shares you hold.</p>
           </CardContent>
         </Card>
 

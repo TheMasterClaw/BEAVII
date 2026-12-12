@@ -13,6 +13,11 @@ import path from 'node:path';
 import { ethers } from 'ethers';
 import { exerciseFee, listedExpiries, quoteOption, tradeFee } from '@/lib/options-math';
 
+/** A dev-key signer that tracks its own nonce (a bare Wallet can reuse one between back-to-back txs on anvil). */
+type TestSigner = ethers.NonceManager & { address: string };
+const testSigner = (key: string, provider: ethers.Provider): TestSigner =>
+  Object.assign(new ethers.NonceManager(new ethers.Wallet(key, provider)), { address: new ethers.Wallet(key).address });
+
 const ANVIL = process.env.ANVIL_BIN || 'anvil';
 const hasAnvil = spawnSync(ANVIL, ['--version']).status === 0;
 const root = path.resolve(import.meta.dir, '../..');
@@ -20,7 +25,7 @@ const PORT = 18545 + Math.floor(Math.random() * 1000);
 // anvil's first three default dev accounts: owner/LP, trader, second trader
 const KEYS = [
   '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80',
-  '0x59c6995e998f97a5a0044966f0945389dc9ac5924f6aaa6f28dbc4a3a1d4b0b7d',
+  '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d',
   '0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a',
 ];
 const TREASURY = '0x000000000000000000000000000000000000fee5';
@@ -31,9 +36,9 @@ const wadToNum = (v: bigint) => Number(ethers.formatEther(v));
 
 let anvil: ChildProcess | undefined;
 let provider: ethers.JsonRpcProvider;
-let owner: ethers.Wallet;
-let trader: ethers.Wallet;
-let other: ethers.Wallet;
+let owner: TestSigner;
+let trader: TestSigner;
+let other: TestSigner;
 let cash: ethers.Contract;
 let feed: ethers.Contract;
 let options: ethers.Contract;
@@ -98,9 +103,9 @@ describe.skipIf(!hasAnvil)('StockOptions on anvil', () => {
         await new Promise((r) => setTimeout(r, 100));
       }
     }
-    owner = new ethers.Wallet(KEYS[0], provider);
-    trader = new ethers.Wallet(KEYS[1], provider);
-    other = new ethers.Wallet(KEYS[2], provider);
+    owner = testSigner(KEYS[0], provider);
+    trader = testSigner(KEYS[1], provider);
+    other = testSigner(KEYS[2], provider);
     cash = await deploy(art.cash, owner);
     feed = await deploy(art.feed, owner);
     options = await deploy(art.options, owner, await cash.getAddress(), await feed.getAddress(), TREASURY, ethers.ZeroAddress, owner.address);

@@ -5,7 +5,7 @@
 import { ethers } from 'ethers';
 import FactoryJSON from '@/lib/abis/ETFFactory.json';
 import ExchangeJSON from '@/lib/abis/StockExchange.json';
-import { DEPLOYMENT, findStock } from '@/config/base-sepolia';
+import { ASSETS, DEPLOYMENT, findStock, type TestStock } from '@/config/base-sepolia';
 import { STOCK_VAULT_ABI, getBaseSepoliaProvider } from '@/lib/stock-vault';
 import { importedAssets, importedToTestStock } from '@/lib/imported-assets/store';
 import {
@@ -191,18 +191,85 @@ export interface PortfolioPosition {
   valueUsd: number;
 }
 
+/** A tokenized stock or crypto test token held directly in the wallet (not through an ITF). */
+export interface PortfolioToken {
+  token: string;
+  symbol: string;
+  name: string;
+  kind: 'stock' | 'crypto';
+  iconUrl?: string;
+  /** User-imported launchpad token (no /dashboard/stocks page). */
+  imported: boolean;
+  balance: number;
+  /** Onchain StockExchange price; null if the token isn't priced there. */
+  priceUsd: number | null;
+  valueUsd: number;
+}
+
 export interface Portfolio {
   account: string;
   cash: number;
   positions: PortfolioPosition[];
   managed: EtfSummary[];
+  /** Stocks and crypto in the wallet itself, largest value first. */
+  tokens: PortfolioToken[];
 }
 
 const balanceIface = new ethers.Interface(['function balanceOf(address) view returns (uint256)']);
+const priceIface = new ethers.Interface(['function price(address token) view returns (uint256)']);
 
-/** Every ITF the account holds shares in or manages, plus its tUSDC. One balanceOf multicall over all ITFs. */
+/** The account's balance of every catalog and imported asset, priced by the shared StockExchange. */
+async function readWalletTokens(account: string): Promise<PortfolioToken[]> {
+  const imported = await importedAssets.all().catch(() => []);
+  const seen = new Set<string>();
+  const assets: TestStock[] = [...ASSETS, ...imported.map(importedToTestStock)].filter((s) => {
+    const k = s.address?.toLowerCase();
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  if (!assets.length) return [];
+
+  const mc = new ethers.Contract(MULTICALL3, MULTICALL3_ABI, getBaseSepoliaProvider());
+  const calls = assets.flatMap((s) => [
+    { target: s.address, allowFailure: true, callData: balanceIface.encodeFunctionData('balanceOf', [account]) },
+    ...(STOCK_EXCHANGE_ADDRESS ? [{ target: STOCK_EXCHANGE_ADDRESS, allowFailure: true, callData: priceIface.encodeFunctionData('price', [s.address]) }] : []),
+  ]);
+  const per = STOCK_EXCHANGE_ADDRESS ? 2 : 1;
+  const res: { success: boolean; returnData: string }[] = [];
+  for (let i = 0; i < calls.length; i += 400) res.push(...(await mc.aggregate3(calls.slice(i, i + 400))));
+  const decode = (iface: ethers.Interface, fn: string, r?: { success: boolean; returnData: string }) =>
+    r && r.success && r.returnData !== '0x' ? (iface.decodeFunctionResult(fn, r.returnData)[0] as bigint) : BigInt(0);
+
+  const out: PortfolioToken[] = [];
+  assets.forEach((s, i) => {
+    const bal = decode(balanceIface, 'balanceOf', res[i * per]);
+    if (bal === BigInt(0)) return;
+    const p = per === 2 ? decode(priceIface, 'price', res[i * per + 1]) : BigInt(0);
+    const balance = Number(ethers.formatUnits(bal, s.decimals));
+    const priceUsd = p > BigInt(0) ? Number(ethers.formatUnits(p, 8)) : null;
+    out.push({
+      token: s.address,
+      symbol: s.testSymbol,
+      name: s.name,
+      kind: s.kind === 'crypto' ? 'crypto' : 'stock',
+      iconUrl: s.iconUrl,
+      imported: Boolean(s.imported),
+      balance,
+      priceUsd,
+      valueUsd: priceUsd ? balance * priceUsd : 0,
+    });
+  });
+  return out.sort((x, y) => y.valueUsd - x.valueUsd || y.balance - x.balance);
+}
+
+/** Every ITF the account holds shares in or manages, its tUSDC, and the stocks/crypto it holds directly. */
 export async function readPortfolio(account: string): Promise<Portfolio> {
   const provider = getBaseSepoliaProvider();
+  const tokensP = readWalletTokens(account).catch((e) => {
+    console.error('readPortfolio: wallet token read failed', e);
+    return [] as PortfolioToken[];
+  });
   const factories = FACTORY_DEPLOYED ? [ETF_FACTORY_ADDRESS, ...LEGACY_FACTORY_ADDRESSES] : [];
   const lists = await Promise.all(
     factories.map(async (addr) => {
@@ -243,7 +310,7 @@ export async function readPortfolio(account: string): Promise<Portfolio> {
   positions.sort((x, y) => y.valueUsd - x.valueUsd);
   const managed = all.filter((a) => managedSet.has(a.toLowerCase())).map((a) => summaries.get(a.toLowerCase())).filter(Boolean) as EtfSummary[];
 
-  return { account, cash, positions, managed };
+  return { account, cash, positions, managed, tokens: await tokensP };
 }
 
 export async function isFactoryEtf(address: string): Promise<boolean> {

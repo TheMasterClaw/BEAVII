@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useApi } from '@/hooks/use-api';
 import Link from 'next/link';
-import { FundCover } from '@/components/FundCover';
+import { FundCover, coverTheme } from '@/components/FundCover';
 import { Plus, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { useInjectedWallet } from '@/hooks/use-injected-wallet';
 import { NavSparkline, useNavHistoryBatched } from '@/components/charts/sparkline';
 import { Leaderboard } from '@/components/etf/leaderboard';
 import { ManagerName } from '@/components/social/manager-name';
+import type { Portfolio } from '@/lib/etf';
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n >= 1000 ? 0 : 2 });
 
@@ -28,7 +29,13 @@ export default function EtfDirectoryPage() {
   const etfs = fetched && tab !== 'mine' ? fetched.filter((e) => !isTestFund(e)) : fetched;
   const error = notDeployed ? 'The ITF factory is not deployed yet.' : (list.error?.message ?? null);
   const loading = list.isFetching;
-  const load = list.refresh;
+  const portfolio = useApi<Portfolio>(account ? `/api/portfolio?account=${account}` : null);
+  const owned = new Map((portfolio.data?.positions ?? []).map((p) => [p.etf.address.toLowerCase(), p]));
+  const ownedValue = (portfolio.data?.positions ?? []).reduce((a, p) => a + p.valueUsd, 0);
+  const load = () => {
+    list.refresh();
+    if (account) portfolio.refresh();
+  };
 
   // Deep link: /dashboard/etfs?tab=leaderboard (read once on mount; the page is statically prerendered).
   useEffect(() => {
@@ -94,6 +101,16 @@ export default function EtfDirectoryPage() {
         </p>
       )}
 
+      {!mine && owned.size > 0 && (
+        <p className="text-sm text-muted-foreground">
+          You own {owned.size} ITF{owned.size === 1 ? '' : 's'} worth{' '}
+          <span className="font-mono font-medium tabular-nums text-foreground">{usd(ownedValue)}</span>.{' '}
+          <Link href="/dashboard" className="text-brand underline underline-offset-2">
+            See your portfolio
+          </Link>
+        </p>
+      )}
+
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       {mine && !account ? (
@@ -106,15 +123,42 @@ export default function EtfDirectoryPage() {
         />
       ) : tab === 'leaderboard' && etfs ? (
         <Leaderboard etfs={etfs} history={history} you={account} />
+      ) : !etfs ? (
+        error ? (
+          <Card className="py-10 text-center">
+            <CardContent className="space-y-3">
+              <p className="mx-auto max-w-md text-sm text-muted-foreground">
+                Couldn&apos;t load ITFs from Base Sepolia. The network may be slow; try again in a moment.
+              </p>
+              <Button variant="outline" onClick={load} disabled={loading}>
+                <RefreshCw className={`mr-1 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Try again
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <ul aria-busy="true" aria-label="Loading ITFs" className="grid gap-x-8 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 3 }, (_, i) => (
+              <li key={i} aria-hidden="true">
+                <div className="aspect-square animate-pulse rounded-sm bg-secondary" />
+                <div className="mt-4 h-8 w-2/3 animate-pulse rounded bg-secondary" />
+                <div className="mt-2 h-4 w-full animate-pulse rounded bg-secondary" />
+                <div className="mt-4 h-16 animate-pulse rounded bg-secondary" />
+              </li>
+            ))}
+          </ul>
+        )
       ) : (
         <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
-          {(etfs ?? []).map((e) => (
+          {(etfs ?? []).map((e) => {
+            const pos = owned.get(e.address.toLowerCase());
+            return (
             <li key={e.address}>
               <Link href={`/dashboard/etfs/${e.address}`} className="group block">
                 <FundCover
                   address={e.address}
                   src={e.coverUrl}
-                  label={account && e.manager.toLowerCase() === account ? 'You manage this' : undefined}
+                  theme={coverTheme(e)}
+                  label={account && e.manager.toLowerCase() === account ? 'You manage this' : pos ? 'You own this' : undefined}
                   sizes="(min-width: 1280px) 30vw, (min-width: 640px) 45vw, 100vw"
                   className="transition-transform duration-500 group-hover:scale-[1.01]"
                 />
@@ -136,11 +180,20 @@ export default function EtfDirectoryPage() {
                   <NavSparkline points={history?.[e.address.toLowerCase()]} days={30} />
                 </div>
               </Link>
+              {pos && (
+                <p className="mt-3 flex items-baseline justify-between gap-3 rounded-sm bg-success/10 px-3 py-2 font-mono text-xs">
+                  <span className="uppercase tracking-[0.06em] text-muted-foreground">You own</span>
+                  <span className="font-medium tabular-nums">
+                    {pos.shares.toLocaleString('en-US', { maximumFractionDigits: 4 })} {e.symbol} · {usd(pos.valueUsd)}
+                  </span>
+                </p>
+              )}
               <p className="mt-3 font-mono text-[11px] text-muted-foreground">
                 Managed by <ManagerName address={e.manager} you={account} />
               </p>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </div>

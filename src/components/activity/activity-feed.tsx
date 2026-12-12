@@ -77,9 +77,9 @@ function Sentence({ e, you, etfName }: { e: ActivityEvent; you?: string; etfName
     case 'buy':
       return <>{who} bought <Num>{usd(e.usd)}</Num> of{of ?? ' this ITF'}</>;
     case 'redeem':
-      return <>{who} redeemed <Num>{qty(e.shares)}</Num> shares{etfName && <> of{of}</>} {e.usd != null ? <>for <Num>{usd(e.usd)}</Num></> : e.detail}</>;
+      return <>{who} sold <Num>{qty(e.shares)}</Num> shares{etfName && <> of{of}</>} {e.usd != null ? <>for <Num>{usd(e.usd)}</Num></> : e.detail}</>;
     case 'redeem-in-kind':
-      return <>{who} redeemed <Num>{qty(e.shares)}</Num> shares{etfName && <> of{of}</>} in kind</>;
+      return <>{who} sold <Num>{qty(e.shares)}</Num> shares{etfName && <> of{of}</>} for the stock tokens</>;
     case 'rebalance':
       return <>Rebalanced{of} at <Num>{usd(e.usd)}</Num> AUM</>;
     case 'weights':

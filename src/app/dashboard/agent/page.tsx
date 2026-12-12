@@ -100,7 +100,7 @@ export default function ProtocolAgentPage() {
             <CardHeader>
               <CardTitle className="text-base">Prices and rebalancing</CardTitle>
               <CardDescription>
-                Deposits, cash redemptions and rebalances revert when a price is older than{' '}
+                Buys, cash sales and rebalances revert when a price is older than{' '}
                 {s.maxPriceAgeSec != null ? `${Math.round(s.maxPriceAgeSec / 86_400)} days` : 'the exchange limit'}.
               </CardDescription>
             </CardHeader>

@@ -163,7 +163,7 @@ function innerWalletMessage(e: unknown, depth = 0): string | undefined {
 }
 
 const CONTRACT_ERRORS: Record<string, string> = {
-  StalePrice: 'A stock price in this ITF is out of date. The protocol agent refreshes prices on a schedule; try again later, or redeem in kind now.',
+  StalePrice: 'A stock price in this ITF is out of date. The protocol agent refreshes prices on a schedule; try again later, or sell for the stock tokens now.',
   BadWeights: 'Weights must add up to exactly 100%.',
   FeeTooHigh: 'A fee is above the limit (5%/yr management, 1% entry, 1% exit).',
   FeesNotReady: 'The fee change is still in its 3-day waiting period.',
@@ -174,7 +174,7 @@ const CONTRACT_ERRORS: Record<string, string> = {
   Slippage: 'The price moved past your minimum. Try again.',
   NotAgent: 'Only the manager or an authorized agent can do this.',
   OwnableUnauthorizedAccount: 'Only the ITF manager can do this.',
-  EnforcedPause: 'This ITF is paused. You can still redeem in kind.',
+  EnforcedPause: 'This ITF is paused. You can still sell for the stock tokens.',
   ZeroAmount: 'Amount is too small.',
   NotListed: 'This token is not listed on the exchange.',
 };

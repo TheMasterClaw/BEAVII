@@ -227,7 +227,7 @@ export default function TokenizedStocksPage() {
               <CardContent className="flex flex-wrap gap-2">
                 <Button asChild>
                   <Link href={`/dashboard/etfs/${data.vault.address}`}>
-                    Buy or redeem {data.vault.symbol} <ArrowRight className="ml-1 h-4 w-4" />
+                    Buy or sell {data.vault.symbol} <ArrowRight className="ml-1 h-4 w-4" />
                   </Link>
                 </Button>
                 <Button variant="outline" asChild>

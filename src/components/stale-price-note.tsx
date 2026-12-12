@@ -14,7 +14,7 @@ export function StalePriceNote({ ageSec }: { ageSec: number | null | undefined }
     <p role="status" className="mt-2 flex items-start gap-1.5 text-sm text-amber-600 dark:text-amber-400">
       <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
       <span>
-        Some prices haven&apos;t synced in {formatAge(ageSec)}. Buys and redeems still use them until the next daily sync.
+        Some prices haven&apos;t synced in {formatAge(ageSec)}. Buys and sells still use them until the next daily sync.
       </span>
     </p>
   );
