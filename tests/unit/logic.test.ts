@@ -181,4 +181,16 @@ describe('slippage minimums (shared by the browser and the agent gateway)', () =
     expect(await sv.quoteMinCashOut(fake, E18, 6)).toBe(minCashOut(BigInt(3) * E18, BigInt(75), E18, 6));
     expect(sv.DEFAULT_SLIPPAGE_BPS).toBe(DEFAULT_SLIPPAGE_BPS);
   });
+
+  test('ITFs from retired factories (no depositWithMin) are told apart from current ones, any address case', () => {
+    const { isLegacyFactory, LEGACY_FACTORY_ADDRESSES, ETF_FACTORY_ADDRESS } = require('@/lib/etf-shared') as typeof import('@/lib/etf-shared');
+    // bMAG7 (0x1f5D…62aB) was cloned by this factory; its implementation has no depositWithMin selector onchain.
+    expect(LEGACY_FACTORY_ADDRESSES.map((a) => a.toLowerCase())).toContain('0x1fb1a31ddcad12bc18d18a175b39ca2c2168ecfd');
+    for (const f of LEGACY_FACTORY_ADDRESSES) {
+      expect(isLegacyFactory(f)).toBe(true);
+      expect(isLegacyFactory(f.toLowerCase())).toBe(true);
+    }
+    expect(isLegacyFactory(ETF_FACTORY_ADDRESS)).toBe(false);
+    expect(isLegacyFactory(ethers.ZeroAddress)).toBe(false);
+  });
 });

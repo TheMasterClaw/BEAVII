@@ -17,7 +17,7 @@ import { ethers } from 'ethers';
 import { CASH_TOKEN, findStock } from '@/config/base-sepolia';
 import { GET as getStocksRoute } from '@/app/api/stocks/route';
 import { STOCK_VAULT_ABI, getBaseSepoliaProvider, multicall, quoteMinCashOut, quoteMinShares } from '@/lib/stock-vault';
-import { FACTORY_DEPLOYED, getEtfFactory, getEtfVault, listEtfs, readEtfDetail } from '@/lib/etf';
+import { FACTORY_DEPLOYED, getEtfFactory, getEtfVault, isLegacyFactory, listEtfs, readEtfDetail } from '@/lib/etf';
 import { agentStore, publicRecord, type AgentRecord } from '@/lib/agent-accounts/store';
 import { agentWallet, ensureGas, ethWithdrawReserve, withAgentLock } from '@/lib/agent-accounts/wallet';
 import { limit } from '@/lib/rate-limit';
@@ -321,7 +321,14 @@ export const AGENT_TOOLS: AgentTool[] = [
         try {
           if ((await token.allowance(me, etf)) < amount) txs.approve = (await send(token.approve(etf, ethers.MaxUint256))).hash;
           // Reverts (Slippage) if a price sync moves NAV more than 1% between this quote and the fill.
-          const r = await send(vault.depositWithMin(CASH_TOKEN.address, amount, await quoteMinShares(vault, amount, CASH_DEC)));
+          const [minShares, factory]: [bigint, string] = await Promise.all([quoteMinShares(vault, amount, CASH_DEC), vault.factory()]);
+          let r;
+          if (!isLegacyFactory(factory)) r = await send(vault.depositWithMin(CASH_TOKEN.address, amount, minShares));
+          else {
+            // Older vaults have no depositWithMin: dry-run deposit() and hold it to the same minimum before sending.
+            if ((await vault.deposit.staticCall(CASH_TOKEN.address, amount)) < minShares) throw new ToolError('price moved more than 1% since the quote; try again', 409);
+            r = await send(vault.deposit(CASH_TOKEN.address, amount));
+          }
           txs.deposit = r.hash;
           shares = eventArg(r, etf, 'Deposited', 'shares');
         } catch (e) {

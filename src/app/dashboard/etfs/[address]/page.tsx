@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ASSETS, CASH_TOKEN, explorerUrl } from '@/config/base-sepolia';
 import { b20Abi, vaultAbi } from '@/lib/abis/client';
-import { FEE_LIMITS, bpsToPct, hasInvestors, minCashOut, minSharesOut, type EtfDetail } from '@/lib/etf-shared';
+import { FEE_LIMITS, bpsToPct, hasInvestors, isLegacyFactory, minCashOut, minSharesOut, type EtfDetail } from '@/lib/etf-shared';
 import { formatAge } from '@/lib/utils';
 import { StalePriceNote } from '@/components/stale-price-note';
 import { txErrorMessage, useInjectedWallet } from '@/hooks/use-injected-wallet';
@@ -121,8 +121,13 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
         await write({ ...cash, functionName: 'approve', args: [address, amount] });
       }
       // Quote at the onchain NAV right before sending: if a price sync moves it more than 1%, the buy reverts.
-      const { nav, entryBps } = await quoteInputs();
-      return send('depositWithMin', [CASH_TOKEN.address, amount, minSharesOut(nav, entryBps, amount, CASH_TOKEN.decimals)]);
+      const [{ nav, entryBps }, factory] = await Promise.all([quoteInputs(), read<string>({ address, abi: vaultAbi, functionName: 'factory' })]);
+      const min = minSharesOut(nav, entryBps, amount, CASH_TOKEN.decimals);
+      if (!isLegacyFactory(factory)) return send('depositWithMin', [CASH_TOKEN.address, amount, min]);
+      // Older vaults have no depositWithMin: dry-run deposit() and hold it to the same minimum before sending.
+      const out = await read<bigint>({ address, abi: vaultAbi, functionName: 'deposit', args: [CASH_TOKEN.address, amount], account });
+      if (out < min) throw new Error('The price moved more than 1% since your quote. Try again.');
+      return send('deposit', [CASH_TOKEN.address, amount]);
     });
 
   const redeem = () =>

@@ -21,6 +21,8 @@ export interface ContractCall {
   abi: Abi;
   functionName: string;
   args?: readonly unknown[];
+  /** msg.sender for read(): lets it dry-run a state-changing call and return its result. */
+  account?: string;
 }
 
 const chainId = BASE_SEPOLIA_CHAIN_ID;

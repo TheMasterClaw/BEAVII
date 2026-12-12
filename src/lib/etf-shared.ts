@@ -14,7 +14,12 @@ export const ETF_FACTORY_ADDRESS = dep.factory?.address ?? '';
 export const LEGACY_FACTORY_ADDRESSES = (dep.legacy ?? [])
   .map((l) => l.factory?.address ?? '')
   .filter((a) => a && a.toLowerCase() !== ETF_FACTORY_ADDRESS.toLowerCase());
-export const STOCK_EXCHANGE_ADDRESS = dep.exchange?.address ?? '';
+/**
+ * True for an ITF cloned by a retired factory (pass the vault's factory()). Those vaults run older code without
+ * depositWithMin, so buys use deposit() after checking a simulated fill against the same minimum.
+ */
+export const isLegacyFactory = (factory: string) => LEGACY_FACTORY_ADDRESSES.some((a) => a.toLowerCase() === factory.toLowerCase());
+export const STOCK_EXCHANGE_ADDRESS =dep.exchange?.address ?? '';
 export const FACTORY_DEPLOYED = Boolean(ETF_FACTORY_ADDRESS);
 
 /** Limits enforced by the contracts (StockBasketVault / ETFFactory constants). */
