@@ -194,7 +194,7 @@ function MotifArt({ s, seed, x0, x1, y0, y1 }: { s: Sector; seed: number; x0: nu
 export function CoverArt({ address, symbol, theme, compact, className }: { address: string; symbol?: string; theme?: string; compact?: boolean; className?: string }) {
   const s = coverFor(address, theme);
   const seed = hash(address);
-  const ticker = (symbol || 'ITF').toUpperCase().slice(0, 10);
+  const ticker = (symbol || 'ITF').slice(0, 10); // as written: tickers like bMAG7 keep their lowercase prefix
   const tickerSize = Math.min(88, 336 / (ticker.length * 0.68)); // fit the width, whatever the ticker's length
   const serial = address.slice(2, 6).toUpperCase();
   const mono = 'var(--font-jetbrains-mono), ui-monospace, monospace';
