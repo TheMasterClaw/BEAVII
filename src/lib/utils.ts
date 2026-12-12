@@ -17,5 +17,8 @@ export function formatAge(sec: number) {
   return h % 24 ? `${d} d ${h % 24} h` : `${d} d`
 }
 
-/** Onchain prices sync once a day (cron, 21:15 UTC); older than this means a run failed or a price was held back. */
-export const STALE_PRICE_SEC = 26 * 3600
+/**
+ * The scheduled sync pushes a price when it moves and re-pushes every price at least hourly (PRICE_REFRESH_SEC), so
+ * older than this means runs are failing or the sync keeps skipping the token (a held-back move or a dead source).
+ */
+export const STALE_PRICE_SEC = 3 * 3600

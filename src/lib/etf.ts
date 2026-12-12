@@ -14,6 +14,7 @@ import {
   LEGACY_FACTORY_ADDRESSES,
   STOCK_EXCHANGE_ADDRESS,
   type EtfDetail,
+  type EtfDividends,
   type EtfFees,
   type EtfHolding,
   type EtfSummary,
@@ -96,8 +97,48 @@ export async function readEtfSummary(address: string): Promise<EtfSummary> {
   };
 }
 
+/** Dividend state, or null when the vault predates dividends (its calls revert, so they're read failure-tolerant). */
+export async function readEtfDividends(address: string, account?: string | null): Promise<EtfDividends | null> {
+  const who = account ?? ethers.ZeroAddress;
+  const fns: [string, unknown[]?][] = [
+    ['dividendPolicy'],
+    ['reserveCash'],
+    ['dividendCash'],
+    ['totalDividendsDistributed'],
+    ['lastPayoutTime'],
+    ['PAYOUT_COOLDOWN'],
+    ['MAX_PAYOUT_BPS'],
+    ['dividendOracle'],
+    ['dividendOf', [who]],
+    ['dividendsWithdrawn', [who]],
+    ['autoReinvest', [who]],
+  ];
+  const mc = new ethers.Contract(MULTICALL3, MULTICALL3_ABI, getBaseSepoliaProvider());
+  const res: { success: boolean; returnData: string }[] = await mc.aggregate3(
+    fns.map(([fn, args]) => ({ target: address, allowFailure: true, callData: vaultIface.encodeFunctionData(fn, args ?? []) })),
+  );
+  if (!res[0]?.success || res[0].returnData === '0x') return null;
+  const v = res.map((r, i) => vaultIface.decodeFunctionResult(fns[i][0], r.returnData)[0]);
+  const dec = DEPLOYMENT.cashToken?.decimals ?? 6;
+  const cashN = (x: bigint) => Number(ethers.formatUnits(x, dec));
+  const [policy, reserve, unclaimed, total, lastPayout, cooldown, maxBps, oracle, owed, claimed, auto] = v as [
+    bigint, bigint, bigint, bigint, bigint, bigint, bigint, string, bigint, bigint, boolean,
+  ];
+  return {
+    policy: policy === BigInt(1) ? 'distribute' : 'accumulate',
+    reserveUsd: cashN(reserve),
+    unclaimedUsd: cashN(unclaimed),
+    totalDistributedUsd: cashN(total),
+    lastPayout: Number(lastPayout),
+    nextPayoutAt: lastPayout > BigInt(0) ? Number(lastPayout + cooldown) : 0,
+    maxPayoutBps: Number(maxBps),
+    oracle: oracle === ethers.ZeroAddress ? '' : oracle,
+    account: account ? { owedUsd: cashN(owed), owedWei: owed.toString(), claimedUsd: cashN(claimed), autoReinvest: auto } : null,
+  };
+}
+
 export async function readEtfDetail(address: string, account?: string | null): Promise<EtfDetail> {
-  const [summary, [paused, lastRebalance, pending, eta, accrued, holdings, shares]] = await Promise.all([
+  const [summary, [paused, lastRebalance, pending, eta, accrued, holdings, shares], dividends] = await Promise.all([
     readEtfSummary(address),
     vaultCalls(address, [
       ['paused'],
@@ -108,6 +149,10 @@ export async function readEtfDetail(address: string, account?: string | null): P
       ['getHoldings'],
       ['balanceOf', [account ?? ethers.ZeroAddress]],
     ]),
+    readEtfDividends(address, account).catch((e) => {
+      console.error(`readEtfDetail: dividend read failed for ${address}`, e);
+      return null;
+    }),
   ]);
   const now = Math.floor(Date.now() / 1000);
   const total = summary.totalValueUsd;
@@ -159,6 +204,7 @@ export async function readEtfDetail(address: string, account?: string | null): P
     pendingFeesEta: Number(eta),
     accruedFeeShares: n18(accrued),
     holdings: rows,
+    dividends,
     account: acct,
   };
 }

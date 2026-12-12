@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
  * GET a BEAVII JSON route through React Query (the client lives in ReownProvider).
  *
  * Why not fetch + setInterval: the same URL is fetched once no matter how many components ask for it, polling stops
- * while the tab is hidden, and data refreshes when the user comes back to the tab. Oracle prices move about once a day
+ * while the tab is hidden, and data refreshes when the user comes back to the tab. Oracle prices move at most once a minute
  * and NAV only moves on a sync or a deposit/redeem, so a minute of staleness is fine; after a wallet transaction call
  * `refresh()` (or `useInvalidateApi()`) to read the new state right away.
  *

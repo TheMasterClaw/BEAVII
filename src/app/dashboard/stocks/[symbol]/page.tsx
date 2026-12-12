@@ -251,7 +251,7 @@ export default function StockDetailPage({ params }: { params: Promise<{ symbol: 
               {s?.multiplier && s.multiplier !== 1 ? ` × ${Number(s.multiplier.toFixed(4))} token multiplier` : ''}, from Yahoo Finance.
             </>
           )}{' '}
-          For context only: the test token trades at the onchain price above, which the protocol agent syncs every hour, around the clock (from the Base market
+          For context only: the test token trades at the onchain price above, which the protocol agent syncs as it moves, around the clock (from the Base market
           outside US trading hours).
         </p>
       </section>

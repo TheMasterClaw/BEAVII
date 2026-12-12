@@ -56,7 +56,7 @@ export default function ProtocolAgentPage() {
         <div>
           <h1 className="text-5xl leading-[0.95] sm:text-6xl">Protocol Agent</h1>
           <p className="mt-1 max-w-2xl text-muted-foreground">
-            The server key that pushes live NAV prices onchain and rebalances the flagship ITF, every hour around the clock.
+            The server key that pushes live NAV prices onchain and rebalances the flagship ITF. Prices are checked every minute, around the clock: a price is pushed when it moves, and every price at least hourly.
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={load} disabled={loading}>

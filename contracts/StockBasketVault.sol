@@ -22,6 +22,12 @@ interface IETFFactory {
     function treasury() external view returns (address);
     function protocolFeeBps() external view returns (uint256);
     function owner() external view returns (address);
+    function dividendOracle() external view returns (address);
+}
+
+interface IDividendOracle {
+    /// @dev Cumulative dividends declared per whole token since the token was first posted: USD, 8 decimals.
+    function dividendIndex(address token) external view returns (uint256);
 }
 
 /// @title StockBasketVault
@@ -39,6 +45,15 @@ interface IETFFactory {
 ///         Holder protections: fee increases only apply after FEE_TIMELOCK; fee decreases apply at once.
 ///         In-kind redemption works even while the vault is paused, so holders can always exit.
 ///         Trades happen at the shared StockExchange NAV, so rebalancing is value-neutral.
+///
+///         Dividends. Income reaches holders three ways: dividends of the underlying stocks (posted by the protocol's
+///         DividendOracle; already in NAV through the token multiplier, so they are paid out only under Distribute),
+///         a manager payout of up to MAX_PAYOUT_BPS of the fund (basket sold
+///         pro-rata at NAV), and cash top-ups that anyone can send. The manager picks the policy:
+///         - Accumulate (default): income stays in the fund as `reserveCash`, which counts towards NAV and is invested
+///           at the next rebalance. Every holder's shares become worth more.
+///         - Distribute: income is split pro-rata over shares. Each holder claims it as cash, reinvests it into new
+///           shares at NAV with no entry fee, or opts into auto-reinvest (anyone can trigger `reinvestFor`).
 /// @dev Share token and all USD values returned by views use 18 decimals.
 contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
     struct Asset {
@@ -83,6 +98,17 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
         Exit
     }
 
+    enum DividendPolicy {
+        Accumulate,
+        Distribute
+    }
+
+    enum IncomeSource {
+        Underlying,
+        TopUp,
+        FundPayout
+    }
+
     uint256 public constant BASIS_POINTS = 10_000;
     uint256 public constant MAX_ASSETS = 20;
     uint256 public constant PRICE_DECIMALS = 8;
@@ -98,6 +124,10 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
     ///      by donating tokens and round later depositors down. 1e9 shares ~= $0.000000001.
     uint256 public constant DEAD_SHARES = 1e9;
     address internal constant DEAD = 0x000000000000000000000000000000000000dEaD;
+    /// @dev A manager payout from fund assets is at most 10% of the fund, and at most one a day.
+    uint256 public constant MAX_PAYOUT_BPS = 1_000;
+    uint256 public constant PAYOUT_COOLDOWN = 1 days;
+    uint256 internal constant MAGNITUDE = 2 ** 128;
 
     bool private _initialized;
     string private _name;
@@ -127,6 +157,20 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
     uint256 public managerFeesUsd; // cumulative USD value at time of payment, 18 decimals
     uint256 public protocolFeesUsd;
 
+    // dividends (cash amounts are in cash-token units)
+    DividendPolicy public dividendPolicy;
+    uint256 public reserveCash; // uninvested cash that belongs to the fund (counts towards NAV)
+    uint256 public dividendCash; // distributed cash not yet claimed or reinvested (not NAV)
+    uint256 public totalDividendsDistributed;
+    uint256 public lastPayoutTime;
+    uint256 internal magnifiedDividendPerShare;
+    mapping(address => int256) internal dividendCorrections;
+    mapping(address => uint256) public dividendsWithdrawn;
+    mapping(address => uint256) public underlyingDividendIndex; // oracle index already collected, per asset
+    mapping(address => bool) public autoReinvest;
+    address[] internal autoReinvestList;
+    mapping(address => uint256) internal autoReinvestPos; // index + 1
+
     event Initialized(address indexed manager, string name, string symbol);
     event AssetAdded(address indexed token, uint256 weight);
     event AssetRemoved(address indexed token);
@@ -140,6 +184,11 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
     event FeesUpdated(uint16 managementFeeBps, uint16 entryFeeBps, uint16 exitFeeBps);
     event FeeRecipientUpdated(address indexed recipient);
     event DescriptionUpdated(string description);
+    event DividendPolicyUpdated(DividendPolicy policy);
+    event DividendIncome(IncomeSource indexed source, address indexed from, uint256 cash, bool distributed);
+    event DividendsClaimed(address indexed holder, uint256 cash);
+    event DividendsReinvested(address indexed holder, uint256 cash, uint256 shares);
+    event AutoReinvestUpdated(address indexed holder, bool enabled);
 
     error AlreadyInitialized();
     error NotAgent();
@@ -157,6 +206,9 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
     error FeesNotReady();
     error FeesExpired();
     error BadName();
+    error WrongPolicy();
+    error PayoutTooLarge();
+    error PayoutCooldown();
 
     modifier onlyAgent() {
         if (msg.sender != owner() && !authorizedAgents[msg.sender]) revert NotAgent();
@@ -280,6 +332,42 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
         emit AgentUpdated(agent, authorized);
     }
 
+    /// @notice Accumulate keeps income in the fund (NAV rises); Distribute splits it over holders to claim or reinvest.
+    ///         Already-distributed dividends stay claimable after a switch.
+    function setDividendPolicy(DividendPolicy policy) external onlyOwner {
+        _collectDividends();
+        dividendPolicy = policy;
+        emit DividendPolicyUpdated(policy);
+    }
+
+    /// @notice Distribute policy only: pay `bps` of the fund (max MAX_PAYOUT_BPS, once per PAYOUT_COOLDOWN) to holders.
+    ///         Every holding and the cash reserve are cut pro-rata and the basket part is sold at NAV, so NAV per share
+    ///         falls by exactly what each share receives, like an ex-dividend date.
+    function payDividendFromFund(uint256 bps) external onlyOwner nonReentrant whenNotPaused returns (uint256 cash) {
+        if (dividendPolicy != DividendPolicy.Distribute) revert WrongPolicy();
+        if (bps == 0 || bps > MAX_PAYOUT_BPS) revert PayoutTooLarge();
+        if (block.timestamp < lastPayoutTime + PAYOUT_COOLDOWN) revert PayoutCooldown();
+        accrueFees();
+        _collectDividends();
+        lastPayoutTime = block.timestamp;
+        uint256 usd;
+        for (uint256 i; i < assetList.length; ++i) {
+            address t = assetList[i];
+            uint256 part = (IB20Mintable(t).balanceOf(address(this)) * bps) / BASIS_POINTS;
+            if (part == 0) continue;
+            usd += _tokenToUsd(t, part);
+            _sell(t, part);
+        }
+        cash = _usdToCash(usd);
+        if (cash > 0) exchange.mint(address(cashToken), address(this), cash);
+        uint256 r = (reserveCash * bps) / BASIS_POINTS;
+        reserveCash -= r;
+        cash += r;
+        if (cash == 0) revert ZeroAmount();
+        _distribute(cash);
+        emit DividendIncome(IncomeSource.FundPayout, msg.sender, cash, true);
+    }
+
     /// @notice Manager or protocol guardian. Pausing stops deposits, cash redemptions and rebalancing;
     ///         in-kind redemptions stay open.
     function emergencyPause() external {
@@ -313,6 +401,7 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
     function _deposit(address token, uint256 amount, uint256 minSharesOut) internal returns (uint256 shares) {
         if (amount == 0) revert ZeroAmount();
         accrueFees();
+        _collectDividends();
         uint256 navBefore = getTotalValue();
         uint256 supply = totalSupply();
         uint256 valueUsd;
@@ -354,12 +443,16 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
         if (shares == 0) revert ZeroAmount();
         if (tokenOut != address(0)) _requireNotPaused();
         accrueFees();
+        // Best effort: an oracle or mint failure must never block an exit (in-kind redemption always works).
+        try this.collectDividends() {} catch {}
 
         uint256 fee = (shares * fees.exitFeeBps) / BASIS_POINTS;
         if (fee > 0) _payFee(msg.sender, fee, FeeKind.Exit);
         uint256 net = shares - fee;
         uint256 supply = totalSupply();
         _burn(msg.sender, net);
+        uint256 reservePart = (reserveCash * net) / supply;
+        reserveCash -= reservePart;
 
         if (tokenOut == address(cashToken)) {
             uint256 valueUsd;
@@ -371,8 +464,10 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
                 _sell(t, part);
             }
             amountOut = _usdToCash(valueUsd);
-            if (amountOut < minAmountOut) revert Slippage(amountOut, minAmountOut);
             if (amountOut > 0) exchange.mint(address(cashToken), msg.sender, amountOut);
+            amountOut += reservePart;
+            if (amountOut < minAmountOut) revert Slippage(amountOut, minAmountOut);
+            if (reservePart > 0) cashToken.transfer(msg.sender, reservePart);
         } else if (tokenOut == address(0)) {
             for (uint256 i; i < assetList.length; ++i) {
                 address t = assetList[i];
@@ -382,6 +477,7 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
                 _sync(t);
                 amountOut += part;
             }
+            if (reservePart > 0) cashToken.transfer(msg.sender, reservePart);
             if (amountOut < minAmountOut) revert Slippage(amountOut, minAmountOut);
         } else {
             revert UnsupportedToken(tokenOut);
@@ -390,8 +486,10 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
     }
 
     /// @notice Bring every holding back to target weight at current NAV (buy under-weight, sell over-weight).
+    /// @dev Also invests the cash reserve: targets are sized on the total including it, then the reserve is retired.
     function rebalance() external onlyAgent whenNotPaused {
         accrueFees();
+        _collectDividends();
         uint256 total = getTotalValue();
         for (uint256 i; i < assetList.length; ++i) {
             address t = assetList[i];
@@ -402,6 +500,11 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
             if (targetBal > bal) exchange.mint(t, address(this), targetBal - bal);
             else if (bal > targetBal) _sell(t, bal - targetBal);
             _sync(t);
+        }
+        if (reserveCash > 0) {
+            cashToken.transfer(address(exchange), reserveCash);
+            exchange.burn(address(cashToken), reserveCash);
+            reserveCash = 0;
         }
         lastRebalanceTime = block.timestamp;
         emit Rebalanced(total);
@@ -417,6 +520,80 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
     function updateAssetBalance(address token) external {
         if (assetInfo[token].token == address(0)) revert UnknownAsset(token);
         _sync(token);
+    }
+
+    // ------------------------------------------------------------------ dividends
+
+    /// @notice Collect underlying-stock dividends the protocol oracle has posted since the last collection. Anyone.
+    function collectDividends() external returns (uint256) {
+        return _collectDividends();
+    }
+
+    /// @notice Send cash to the fund's holders: split over shares (Distribute) or added to NAV (Accumulate).
+    function fundDividends(uint256 amount) external nonReentrant {
+        if (amount == 0 || totalSupply() == 0) revert ZeroAmount();
+        cashToken.transferFrom(msg.sender, address(this), amount);
+        emit DividendIncome(IncomeSource.TopUp, msg.sender, amount, _receiveIncome(amount));
+    }
+
+    function claimDividends() external nonReentrant returns (uint256 cash) {
+        cash = dividendOf(msg.sender);
+        if (cash == 0) revert ZeroAmount();
+        dividendsWithdrawn[msg.sender] += cash;
+        dividendCash -= cash;
+        cashToken.transfer(msg.sender, cash);
+        emit DividendsClaimed(msg.sender, cash);
+    }
+
+    /// @notice Turn your unclaimed dividends into new shares at NAV (no entry fee).
+    function reinvestDividends() external nonReentrant whenNotPaused returns (uint256 shares) {
+        accrueFees();
+        _collectDividends();
+        shares = _reinvest(msg.sender);
+        if (shares == 0) revert ZeroAmount();
+    }
+
+    /// @notice Reinvest for holders who opted into auto-reinvest (others are skipped). Anyone can call it.
+    function reinvestFor(address[] calldata holders) external nonReentrant whenNotPaused {
+        accrueFees();
+        _collectDividends();
+        for (uint256 i; i < holders.length; ++i) if (autoReinvest[holders[i]]) _reinvest(holders[i]);
+    }
+
+    function setAutoReinvest(bool enabled) external {
+        if (autoReinvest[msg.sender] == enabled) return;
+        autoReinvest[msg.sender] = enabled;
+        if (enabled) {
+            autoReinvestList.push(msg.sender);
+            autoReinvestPos[msg.sender] = autoReinvestList.length;
+        } else {
+            uint256 i = autoReinvestPos[msg.sender] - 1;
+            address last = autoReinvestList[autoReinvestList.length - 1];
+            autoReinvestList[i] = last;
+            autoReinvestPos[last] = i + 1;
+            autoReinvestList.pop();
+            delete autoReinvestPos[msg.sender];
+        }
+        emit AutoReinvestUpdated(msg.sender, enabled);
+    }
+
+    /// @notice Distributed cash `holder` can claim or reinvest now.
+    function dividendOf(address holder) public view returns (uint256) {
+        int256 earned = int256(magnifiedDividendPerShare * balanceOf(holder)) + dividendCorrections[holder];
+        return uint256(earned) / MAGNITUDE - dividendsWithdrawn[holder];
+    }
+
+    function autoReinvestors() external view returns (address[] memory) {
+        return autoReinvestList;
+    }
+
+    function dividendOracle() public view returns (address) {
+        if (factory == address(0)) return address(0);
+        try IETFFactory(factory).dividendOracle() returns (address o) {
+            return o;
+        } catch {
+            return address(0);
+        }
     }
 
     // ------------------------------------------------------------------ views
@@ -475,12 +652,9 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
     }
 
     /// @notice Total USD value of holdings, 18 decimals. Uses last pushed prices (no staleness revert).
-    function getTotalValue() public view returns (uint256 totalValue) {
-        for (uint256 i; i < assetList.length; ++i) {
-            address t = assetList[i];
-            uint256 bal = IB20Mintable(t).balanceOf(address(this));
-            if (bal > 0 && exchange.price(t) > 0) totalValue += _tokenToUsdUnchecked(t, bal);
-        }
+    ///         Includes the uninvested cash reserve (dividend income under Accumulate), not distributed dividends.
+    function getTotalValue() public view returns (uint256) {
+        return _totalValue(false);
     }
 
     /// @notice USD value per share, 18 decimals (1e18 = $1.00 before any deposit).
@@ -518,6 +692,8 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
         if (assetInfo[token].token == address(0)) {
             if (assetList.length >= MAX_ASSETS) revert TooManyAssets();
             assetList.push(token);
+            // Only dividends posted from now on are owed to this fund.
+            underlyingDividendIndex[token] = _oracleIndex(IDividendOracle(dividendOracle()), token);
         }
         assetInfo[token] = Asset(token, targetWeight, IB20Mintable(token).balanceOf(address(this)), true);
         if (getTotalTargetWeight() > BASIS_POINTS) revert BadWeights(getTotalTargetWeight());
@@ -559,6 +735,97 @@ contract StockBasketVault is ERC20, Ownable, Pausable, ReentrancyGuard {
         managerFeesUsd += valueUsd - protocolUsd;
         protocolFeesUsd += protocolUsd;
         emit FeesPaid(kind, managerShares, protocolShares, valueUsd);
+    }
+
+    /// @dev Share movements carry no past dividends: the sender keeps what it earned, the receiver starts from now.
+    function _update(address from, address to, uint256 value) internal override {
+        super._update(from, to, value);
+        int256 c = int256(magnifiedDividendPerShare * value);
+        if (from != address(0)) dividendCorrections[from] += c;
+        if (to != address(0)) dividendCorrections[to] -= c;
+    }
+
+    /// @dev Real stock tokens don't pay cash: the issuer reinvests each dividend by raising the token's multiplier,
+    ///      and the exchange price (underlying x multiplier) already carries it. So under Accumulate a posted dividend
+    ///      only moves the index (it is already in NAV). Under Distribute the vault sells that dividend's worth of the
+    ///      holding at NAV and pays it out. Either way an oracle post can only force a value-neutral sale, never mint.
+    function _collectDividends() internal returns (uint256 cash) {
+        IDividendOracle o = IDividendOracle(dividendOracle());
+        if (address(o) == address(0)) return 0;
+        bool distribute = dividendPolicy == DividendPolicy.Distribute && totalSupply() > 0;
+        uint256 usd;
+        for (uint256 i; i < assetList.length; ++i) {
+            address t = assetList[i];
+            uint256 idx = _oracleIndex(o, t);
+            uint256 last = underlyingDividendIndex[t];
+            if (idx <= last) continue;
+            underlyingDividendIndex[t] = idx;
+            if (!distribute) continue;
+            uint256 bal = IB20Mintable(t).balanceOf(address(this));
+            // dividend value(18d) = holding * perToken(8d) * 1e10 / 10^dec, sold as tokens at the current price
+            uint256 part = _usdToToken(t, (bal * (idx - last) * 1e10) / (10 ** IB20Mintable(t).decimals()));
+            if (part > bal) part = bal;
+            if (part == 0) continue;
+            usd += _tokenToUsd(t, part);
+            _sell(t, part);
+        }
+        cash = _usdToCash(usd);
+        if (cash == 0) return 0;
+        exchange.mint(address(cashToken), address(this), cash);
+        _distribute(cash);
+        emit DividendIncome(IncomeSource.Underlying, address(o), cash, true);
+    }
+
+    function _oracleIndex(IDividendOracle o, address token) internal view returns (uint256) {
+        if (address(o) == address(0)) return 0;
+        try o.dividendIndex(token) returns (uint256 v) {
+            return v;
+        } catch {
+            return 0;
+        }
+    }
+
+    /// @dev Routes cash already held by the vault by policy. Returns true if it was distributed to holders.
+    function _receiveIncome(uint256 cash) internal returns (bool) {
+        if (dividendPolicy == DividendPolicy.Distribute && totalSupply() > 0) {
+            _distribute(cash);
+            return true;
+        }
+        reserveCash += cash;
+        return false;
+    }
+
+    function _distribute(uint256 cash) internal {
+        magnifiedDividendPerShare += (cash * MAGNITUDE) / totalSupply();
+        dividendCash += cash;
+        totalDividendsDistributed += cash;
+    }
+
+    /// @dev Moves `holder`'s dividend into the reserve and mints shares for it at a fresh-price NAV.
+    function _reinvest(address holder) internal returns (uint256 shares) {
+        uint256 cash = dividendOf(holder);
+        if (cash == 0) return 0;
+        uint256 nav = _totalValue(true);
+        uint256 usd = _cashToUsd(cash);
+        shares = nav == 0 ? usd : (usd * totalSupply()) / nav;
+        if (shares == 0) return 0;
+        dividendsWithdrawn[holder] += cash;
+        dividendCash -= cash;
+        reserveCash += cash;
+        _mint(holder, shares);
+        emit DividendsReinvested(holder, cash, shares);
+    }
+
+    /// @dev checked: revert on a stale price (anything that mints shares); unchecked: skip unpriced tokens (views).
+    function _totalValue(bool checked) internal view returns (uint256 v) {
+        for (uint256 i; i < assetList.length; ++i) {
+            address t = assetList[i];
+            uint256 bal = IB20Mintable(t).balanceOf(address(this));
+            if (bal == 0) continue;
+            if (checked) v += _tokenToUsd(t, bal);
+            else if (exchange.price(t) > 0) v += _tokenToUsdUnchecked(t, bal);
+        }
+        v += _cashToUsd(reserveCash);
     }
 
     function _guardian() internal view returns (address) {

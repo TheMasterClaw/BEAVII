@@ -14,6 +14,7 @@ import { exchangeIface, getStockAgentSigner, getStockExchange, getStockVault, mu
 import { recordNavSnapshots } from '@/lib/nav-history/record';
 import { invalidateEtfCache } from '@/lib/etf-cache';
 import { withSignerLock } from '@/lib/signer-lock';
+import { takeCooldown } from '@/lib/rate-limit';
 import { pickStockPrice } from '@/lib/market-session';
 
 /**
@@ -68,10 +69,16 @@ export async function syncPrices(opts: { force?: boolean; onlyChanged?: boolean 
   const result = await withAgentSigner(() => syncPricesUnlocked(opts));
   if (!result.updated) return result; // nothing moved: NAVs and caches are unchanged
   invalidateEtfCache(); // every ITF's NAV just moved
-  // NAV only moves when prices do, so snapshot it now for the history charts. Best effort: never fails the sync.
-  await recordNavSnapshots().catch((e) => console.error('nav history: snapshot after price sync failed', e));
-  return result;
+  // NAV only moves when prices do, so snapshot it now for the history charts. History keeps one point per ITF per
+  // hour, so the per-minute incremental sync snapshots at most every NAV_SNAPSHOT_EVERY_MS (shared across instances)
+  // instead of rewriting the same hourly point up to 60 times. Full syncs always snapshot. Best effort: never fails
+  // the sync.
+  const snapshot = !opts.onlyChanged || (await takeCooldown('nav-snapshot', NAV_SNAPSHOT_EVERY_MS).catch(() => null)) === null;
+  if (snapshot) await recordNavSnapshots().catch((e) => console.error('nav history: snapshot after price sync failed', e));
+  return { ...result, navSnapshot: snapshot };
 }
+
+const NAV_SNAPSHOT_EVERY_MS = 15 * 60_000;
 
 /** Smallest crypto price pushed: the exchange uses 8 decimals, so below this one tick is over 1% of the price. */
 const MIN_CRYPTO_PRICE = 1e-6;

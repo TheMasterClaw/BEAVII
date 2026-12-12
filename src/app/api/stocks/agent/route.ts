@@ -5,6 +5,7 @@ import { isAgentAuthorized as authorized, rebalanceFlagship, syncPrices } from '
 import { recordNavSnapshots } from '@/lib/nav-history/record';
 import { invalidateEtfCache } from '@/lib/etf-cache';
 import { autoSetOptionVols, setOptionVols, settleExpiredOptions } from '@/lib/options-agent';
+import { syncDividends } from '@/lib/dividend-agent';
 
 export const dynamic = 'force-dynamic';
 // Price sync + NAV snapshot (and a first-run history backfill) can outlast the default limit.
@@ -19,9 +20,12 @@ export const maxDuration = 60;
  *   instead of noisy opening ticks, and Friday's sync lands 15 min after option expiry (Fri 21:00 UTC), settling
  *   expired options on Friday's close. Crypto trades 24/7 and just takes the price at that time. The exchange
  *   allows prices up to 7 days old (maxPriceAge), so a skipped run only delays.
+ * GET  /api/stocks/agent?task=dividends -> mirror new underlying dividends onto the DividendOracle, pay them out to ITFs on
+ *                                       the Distribute policy, run auto-reinvest. Daily Vercel cron (22:00 UTC).
  * POST /api/stocks/agent { action }  -> "sync-prices" | "rebalance" | "set-weights" (weights: {TSLAc: 2500, ...})
  *                                       | "record-history" (snapshot NAV now + backfill ITFs with no history)
  *                                       | "settle-options" | "set-vols" (vols: {TSLAc: 0.6, ...}) | "auto-vols" (from 30d realised vol)
+ *                                       | "sync-dividends" (same as GET ?task=dividends)
  * Every action needs `Authorization: Bearer <STOCK_AGENT_SECRET|CRON_SECRET>`. sync-prices used to be open, but
  * letting anyone choose when the oracle moves enables a deposit -> sync -> withdraw arbitrage (audit F-03).
  * set-weights needs the agent key to own the vault (vault.setWeights is onlyOwner).
@@ -29,6 +33,14 @@ export const maxDuration = 60;
 export async function GET(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   if (!HAS_EXCHANGE) return NextResponse.json({ error: 'StockExchange not deployed' }, { status: 503 });
+  if (req.nextUrl.searchParams.get('task') === 'dividends') {
+    try {
+      return NextResponse.json({ ok: true, ...(await syncDividends()) });
+    } catch (e) {
+      console.error('dividend sync failed', e);
+      return NextResponse.json({ error: 'dividend sync failed' }, { status: 500 });
+    }
+  }
   try {
     const prices = await syncPrices({ onlyChanged: true });
     // Options settle at the first price pushed after expiry, so settle right after each sync. Best effort.
@@ -74,8 +86,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true, ...(await setOptionVols(body.vols ?? {})) });
       case 'auto-vols':
         return NextResponse.json({ ok: true, ...(await autoSetOptionVols()) });
+      case 'sync-dividends':
+        return NextResponse.json({ ok: true, ...(await syncDividends()) });
       default:
-        return NextResponse.json({ error: 'action must be sync-prices | rebalance | set-weights | record-history | settle-options | set-vols | auto-vols' }, { status: 400 });
+        return NextResponse.json({ error: 'action must be sync-prices | rebalance | set-weights | record-history | settle-options | set-vols | auto-vols | sync-dividends' }, { status: 400 });
     }
   } catch (e) {
     console.error('stock agent failed', e);

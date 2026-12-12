@@ -127,7 +127,7 @@ export function useInjectedWallet() {
   return { account, chainId: currentChainId, wrongChain, connect, ensureBaseSepolia, read, write, sendEth, signMessage };
 }
 
-type WalkableError = { name?: string; data?: { errorName?: string } };
+type WalkableError = { name?: string; data?: { errorName?: string }; signature?: string };
 
 /** Short, human-readable message from a viem / ethers / wallet error. */
 export function txErrorMessage(e: unknown) {
@@ -144,6 +144,9 @@ export function txErrorMessage(e: unknown) {
   const name = err.revert?.name ?? reverted?.data?.errorName;
   if (name && CONTRACT_ERRORS[name]) return CONTRACT_ERRORS[name];
   if (name) return name;
+  // Reverts from the B-20 token itself aren't in the vault/desk ABIs, so viem only has the raw selector.
+  const tokenError = reverted?.signature && TOKEN_ERRORS[reverted.signature.toLowerCase()];
+  if (tokenError) return tokenError;
   // ethers "could not coalesce error" / UNKNOWN_ERROR wraps the wallet's original error in `.error`.
   const inner = innerWalletMessage(e);
   if (inner) {
@@ -164,6 +167,12 @@ function innerWalletMessage(e: unknown, depth = 0): string | undefined {
   if (depth === 0) return undefined;
   return o.details ?? o.data?.message ?? o.shortMessage ?? o.message;
 }
+
+/** B-20 token custom errors by selector. */
+const TOKEN_ERRORS: Record<string, string> = {
+  '0xdb42144d': 'Not enough tokens in your wallet for this amount.', // InsufficientBalance(address,uint256,uint256)
+  '0x192b9e4e': 'The token approval is lower than this amount. Try again to approve it.', // InsufficientAllowance(address,uint256,uint256)
+};
 
 const CONTRACT_ERRORS: Record<string, string> = {
   StalePrice: 'A stock price in this ITF is out of date. The protocol agent refreshes prices on a schedule; try again later, or sell for the stock tokens now.',

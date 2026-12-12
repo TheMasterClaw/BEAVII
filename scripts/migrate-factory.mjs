@@ -53,6 +53,8 @@ if (!process.argv.includes('--flagship-only')) {
   await factory.waitForDeployment();
   console.log(`  ✓ ETFFactory ${factory.target}`);
   await send('exchange.setFactory', (await exchangeOwner(exchange, wallet, deployer)).setFactory(factory.target));
+  // Keep underlying-dividend mirroring on (scripts/deploy-dividends.mjs) across factory migrations.
+  if (state.dividendOracle?.address) await send('factory.setDividendOracle', factory.setDividendOracle(state.dividendOracle.address));
   const legacy = readState().legacy ?? [];
   legacy.push({ factory: state.factory, vault: state.vault, replacedAt: new Date().toISOString() });
   patchState({

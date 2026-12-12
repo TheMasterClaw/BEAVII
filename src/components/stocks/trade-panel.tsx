@@ -28,7 +28,7 @@ function revertName(e: unknown): string | undefined {
 
 function quoteError(e: unknown) {
   const name = revertName(e);
-  if (name === 'StalePrice') return 'The onchain price is more than 2 hours old, so the desk is paused for this stock until the next hourly price update. Try again shortly.';
+  if (name === 'StalePrice') return 'The onchain price is more than 2 hours old, so the desk is paused for this stock until the next price update. Try again shortly.';
   if (name === 'NotListed') return 'This token is not listed on the exchange.';
   return txErrorMessage(e);
 }

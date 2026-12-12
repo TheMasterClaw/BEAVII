@@ -25,6 +25,7 @@ import { ActivityFeed } from '@/components/activity/activity-feed';
 import { ManagerName } from '@/components/social/manager-name';
 import { FeeEarnings, PRESETS, RebalancePreview, presetWeights } from '@/components/etf/manager-tools';
 import { FundCover, coverTheme } from '@/components/FundCover';
+import { DividendsCard, ManagerDividends } from '@/components/etf/dividends';
 import { COVER_ACCEPT, prepareCover, uploadCover } from '@/lib/fund-covers/client';
 
 const usd = (n: number | null | undefined, max = 2) =>
@@ -126,6 +127,10 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
     return run('Buy', async () => {
       const amount = parseUnits(depositAmt, CASH_TOKEN.decimals);
       const cash = { address: CASH_TOKEN.address, abi: b20Abi };
+      // Check the balance first so the wallet is never asked to approve a buy that can only fail.
+      if ((await read<bigint>({ ...cash, functionName: 'balanceOf', args: [account] })) < amount) {
+        throw new Error(`Not enough ${CASH_TOKEN.symbol} in your wallet. Get some from Test funds first.`);
+      }
       if ((await read<bigint>({ ...cash, functionName: 'allowance', args: [account, address] })) < amount) {
         await write({ ...cash, functionName: 'approve', args: [address, amount] });
       }
@@ -280,6 +285,8 @@ export default function EtfDetailPage({ params }: { params: Promise<{ address: s
       <NavHistoryCard address={etf.address} symbol={etf.symbol} />
 
       {me?.isManager && <ManagerPanel etf={etf} busy={busy} run={run} send={send} />}
+
+      {etf.dividends && <DividendsCard etf={{ ...etf, dividends: etf.dividends }} busy={busy} run={run} send={send} />}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
@@ -661,6 +668,8 @@ function ManagerPanel({ etf, busy, run, send }: ManagerPanelProps) {
             </div>
           </div>
         </div>
+
+        {etf.dividends && <ManagerDividends etf={{ ...etf, dividends: etf.dividends }} busy={busy} run={run} send={send} />}
 
         <div className="space-y-3 border-t pt-6">
           <h3 className="font-semibold">Rebalance preview</h3>

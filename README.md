@@ -16,10 +16,14 @@ The app now runs on **Base Sepolia (chain 84532)** with tokenized-stock ITFs (In
   [Coinbase Tokenized Stocks API](https://docs.base.org/sdks/tokenized-stocks/overview) where published (13 stocks).
   The other 402 use the underlying's market price (Yahoo Finance, keyless, batched) × the token multiplier.
   Company names were cross-checked for all 415. The agent pushes prices onto the StockExchange in batches of 100
-  (`/api/stocks/agent`, run hourly by [`.github/workflows/price-sync.yml`](.github/workflows/price-sync.yml) with
-  the daily Vercel cron as a backstop; syncing needs the agent secret). Trading only uses recent prices: the
+  (`GET /api/stocks/agent`, every minute from Supabase pg_cron:
+  [`supabase/migrations/20261212000000_price_sync_cron.sql`](supabase/migrations/20261212000000_price_sync_cron.sql),
+  which needs the `price_sync_url` and `price_sync_secret` Vault secrets set before it does anything). Each run pushes
+  only prices that moved at least 0.1% or are over an hour old. [`.github/workflows/price-sync.yml`](.github/workflows/price-sync.yml)
+  (hourly) and the daily Vercel cron are backstops. Syncing needs the agent secret, and `GET /api/health` returns 503
+  when the sync stops or skips a token for over 6 hours, so put it on an uptime monitor. Trading only uses recent prices: the
   StockDesk refuses prices older than 2h, and `scripts/tighten-price-age.mjs` sets the same window on StockOptions
-  (and, with `--exchange`, ITF cash deposits/redemptions) once hourly pushes are running. A days-old price that
+  (and, with `--exchange`, ITF cash deposits/redemptions) once `/api/health` shows the sync running reliably. A days-old price that
   anyone can compare with the live market is a free option for traders.
 - **ITFs anyone can launch:** [`contracts/ETFFactory.sol`](contracts/ETFFactory.sol) clones
   [`contracts/StockBasketVault.sol`](contracts/StockBasketVault.sol) (EIP-1167, ~0.8M gas). The creator becomes the
@@ -46,6 +50,32 @@ protocol keeps `protocolFeeBps` of every fee (factory setting, max 30%, default 
 protections: fee **increases** wait 3 days (`setFees` queues them, `applyPendingFees` activates them), while decreases
 apply at once. Pausing an ITF stops deposits and cash redemptions, but **in-kind redemption always works**. Rebalancing
 trades at the exchange NAV, so it never changes the fund's value.
+
+### Dividends
+
+Each ITF has a dividend **policy** set by its manager (`setDividendPolicy`):
+
+| Policy | Income goes to | Holders |
+| --- | --- | --- |
+| Accumulate (default) | `reserveCash`: counted in NAV, invested at the next rebalance | Nothing to do: NAV per share rises |
+| Distribute | Split pro-rata over shares (dividend-per-share accumulator, so transfers carry no past dividends) | `claimDividends` (tUSDC), `reinvestDividends` (new shares at NAV, no entry fee), or `setAutoReinvest(true)`: anyone (the agent, daily) can then call `reinvestFor` |
+
+Income has three sources:
+
+- **Underlying dividends.** Real Coinbase stock tokens pay no cash. The issuer reinvests each dividend by raising the
+  token's multiplier, and the price feed (underlying × live multiplier) already includes it. So
+  [`contracts/DividendOracle.sol`](contracts/DividendOracle.sol) records each dividend (per-token amount and ex-date,
+  from Yahoo, pushed daily by `/api/stocks/agent?task=dividends`). An Accumulate ITF only notes it; a Distribute ITF
+  sells that dividend's worth of the holding at NAV and pays it out. Posts can force a value-neutral sale but never
+  mint, and the oracle skips anything off: a future or >30-day-old ex-date, <20 days since the last one, or >5% of
+  the price.
+- **Payout from fund** (`payDividendFromFund(bps)`, manager, Distribute only): up to 10% of the fund, once a day.
+  Holdings and the reserve are cut pro-rata, so NAV per share drops by exactly what each share receives.
+- **Top-up** (`fundDividends(amount)`, anyone): tUSDC split across holders, or added to NAV under Accumulate.
+
+Vault changes reach new ITFs only (existing clones keep their code). Turn dividends on with
+`node scripts/migrate-factory.mjs`, then `node scripts/deploy-dividends.mjs`. ITFs from older factories show no
+dividend card.
 
 ### Deploy
 
@@ -176,7 +206,7 @@ bun test ./tests/unit/options-math.test.ts
 ANVIL_BIN=$(which anvil) bun test ./tests/contracts/   # full lifecycle on a local chain (needs foundry's anvil)
 ```
 
-> The onchain price updates about once an hour (from the 24/7 Base market outside US trading hours), so anyone who knows the live price can trade against a stale quote.
+> The onchain price updates when it moves, at most once a minute (from the 24/7 Base market outside US trading hours), so anyone who knows the live price can trade against a stale quote.
 > The 24h cutoff blocks trading with the settlement price already known. A mainnet version needs a low-latency oracle.
 
 **Legal notes.** The app shows a site-wide testnet notice and links to [`/terms`](src/app/terms/page.tsx) and

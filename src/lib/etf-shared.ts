@@ -87,6 +87,8 @@ export interface EtfDetail extends EtfSummary {
   pendingFeesEta: number;
   accruedFeeShares: number;
   holdings: EtfHolding[];
+  /** null for ITFs on an older vault implementation, which have no dividend support. */
+  dividends: EtfDividends | null;
   account: null | {
     address: string;
     shares: number;
@@ -97,6 +99,31 @@ export interface EtfDetail extends EtfSummary {
     isManager: boolean;
     /** Value of fee shares currently held by this account if it is the fee recipient. */
     feeRecipientValueUsd: number;
+  };
+}
+
+export type DividendPolicy = 'accumulate' | 'distribute';
+
+export interface EtfDividends {
+  policy: DividendPolicy;
+  /** Uninvested cash counted in NAV (income kept under Accumulate, reinvested dividends), USD. */
+  reserveUsd: number;
+  /** Distributed but not yet claimed or reinvested, USD. */
+  unclaimedUsd: number;
+  totalDistributedUsd: number;
+  /** Unix seconds of the last manager payout from fund assets (0 = never). */
+  lastPayout: number;
+  /** Earliest unix second the next payout from fund assets is allowed. */
+  nextPayoutAt: number;
+  maxPayoutBps: number;
+  /** Underlying-dividend oracle the ITF reads (empty = none set yet). */
+  oracle: string;
+  account: null | {
+    /** Claimable now, USD (tUSDC). */
+    owedUsd: number;
+    owedWei: string;
+    claimedUsd: number;
+    autoReinvest: boolean;
   };
 }
 

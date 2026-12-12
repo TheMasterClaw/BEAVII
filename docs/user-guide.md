@@ -14,14 +14,15 @@ of every stock it holds.
 3. [Get test funds](#get-test-funds)
 4. [Buy an ITF](#buy-an-itf)
 5. [Redeem your shares](#redeem-your-shares)
-6. [Track your portfolio](#track-your-portfolio)
-7. [Browse tokenized stocks](#browse-tokenized-stocks)
-8. [Launch your own ITF](#launch-your-own-itf)
-9. [Manage your ITF](#manage-your-itf)
-10. [Link your X account](#link-your-x-account)
-11. [Connect an AI agent](#connect-an-ai-agent)
-12. [Troubleshooting](#troubleshooting)
-13. [Glossary](#glossary)
+6. [Dividends](#dividends)
+7. [Track your portfolio](#track-your-portfolio)
+8. [Browse tokenized stocks](#browse-tokenized-stocks)
+9. [Launch your own ITF](#launch-your-own-itf)
+10. [Manage your ITF](#manage-your-itf)
+11. [Link your X account](#link-your-x-account)
+12. [Connect an AI agent](#connect-an-ai-agent)
+13. [Troubleshooting](#troubleshooting)
+14. [Glossary](#glossary)
 
 ## Before you start
 
@@ -83,6 +84,21 @@ The ITF may charge an **exit fee** of up to 1%.
 
 **In-kind redemption always works.** If a manager pauses their ITF, buying and cash redemptions stop, but you can
 still redeem in kind and take the stocks out. On a paused ITF the in-kind option is switched on for you.
+
+## Dividends
+
+The stocks in an ITF pay dividends, and its manager chooses what happens to them. The **Dividends** card on the ITF's
+page shows which:
+
+- **Reinvests dividends:** the money stays in the fund, so each share is worth more. There's nothing to claim.
+- **Pays dividends:** dividends are split across shares. Your share shows under **Yours to claim**, and you can:
+  - **Claim as tUSDC** to take it as cash;
+  - **Reinvest into the ITF** to turn it into more shares at NAV, with no entry fee;
+  - tick **Auto-reinvest** so the protocol agent reinvests for you once a day.
+
+Besides the stocks' own dividends, a manager can pay out part of the fund, or send a bonus from their own wallet.
+Dividends you've earned stay yours: selling your shares, or a manager switching policy, doesn't take them away. ITFs
+launched before dividends existed don't show the card.
 
 ## Track your portfolio
 
@@ -170,13 +186,26 @@ redeem them like any other holder.
   far the basket is from its targets.
 
 Rebalancing trades at NAV, so it doesn't change the fund's value. It needs prices less than 7 days old. Prices are
-updated automatically every hour, around the clock: outside US market hours they follow the real tokens, which trade 24/7 on Base.
+updated automatically around the clock (checked every minute, pushed when they move and at least hourly): outside US market hours they follow the real tokens, which trade 24/7 on Base.
 
 ### Changing fees
 
 - **Lowering** a fee takes effect immediately (**Lower fees now**).
 - **Raising** a fee is scheduled with 3 days' notice (**Schedule increase**), so holders who disagree have time to
   leave. After 3 days, click **Apply** to put it into effect.
+
+### Dividends
+
+In the manager console, under **Dividends**:
+
+- **Policy:** **Reinvest** (the default) keeps dividends in the fund. **Pay out** splits them across holders to claim
+  or reinvest. Dividends already paid out stay claimable if you switch back.
+- **Pay out from the fund:** pays holders up to 10% of the fund, at most once a day (Pay out policy only). Each
+  holding is sold in proportion at NAV, so NAV per share drops by what each share receives.
+- **Add a dividend from your wallet:** sends your own tUSDC to holders. Under Pay out it's split across shares; under
+  Reinvest it goes into the fund and lifts NAV.
+
+Dividends from the underlying stocks arrive automatically: the protocol agent mirrors them once a day.
 
 ### Pausing
 
@@ -259,7 +288,7 @@ account, but not your funds beyond the permissions you granted. Only send an age
 | The page shows **Wrong network** | Click **Switch to Base Sepolia**, or add the network by hand from **Network & Contracts** |
 | A transaction fails with an out-of-gas or insufficient-funds error | Get Base Sepolia ETH from the CDP faucet |
 | *Faucet cooldown, try again later* | You can claim tUSDC once every 6 hours per address |
-| Buying or rebalancing fails because prices are stale | Prices sync every hour. Try again after the next sync |
+| Buying or rebalancing fails because prices are stale | Prices sync every minute when they move, and at least hourly. Try again in a few minutes |
 | **Buy** is disabled or fails on an ITF marked **Paused** | The manager has paused deposits. You can still redeem in kind |
 | Your balances look out of date | Click **Refresh** |
 | You lost an agent's API key | Open the agent on **Your Agents** and click **New key**. The old one stops working |
@@ -279,6 +308,7 @@ To check any transaction, use the **View transaction** link in the status messag
 | **Rebalance** | Trading the basket back to its target weights |
 | **Drift** | How far the basket has moved from its target weights |
 | **In-kind redemption** | Redeeming shares for the stock tokens themselves instead of cash |
+| **Dividend policy** | Whether an ITF reinvests its dividends (NAV rises) or pays them out to holders to claim |
 | **Gas** | The network fee for a transaction, paid in Base Sepolia ETH |
 
 See also the [Terms](/terms) and [Privacy Notice](/privacy).

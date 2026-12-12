@@ -109,7 +109,7 @@ interface ChainQuote {
 }
 
 const OPTION_ERRORS: Record<string, string> = {
-  StalePrice: 'This stock’s onchain price is too old to trade on. The protocol agent refreshes prices every hour, around the clock; try again after the next sync.',
+  StalePrice: 'This stock’s onchain price is too old to trade on. The protocol agent pushes prices as they move and refreshes each at least hourly, around the clock; try again after the next sync.',
   InsufficientLiquidity: 'The pool does not have enough free collateral for this size. Try a smaller size, or add liquidity.',
   TradingClosed: 'Trading on this series has closed. It settles at expiry; exercise it then.',
   BadStrike: 'That strike is not listed (it must be on the strike grid and within ±50% of the price).',
@@ -329,6 +329,10 @@ export default function OptionsPage() {
 
   const ensureAllowance = async (amount: bigint) => {
     const cash = { address: CASH_TOKEN.address, abi: b20Abi };
+    // Check the balance first so the wallet is never asked to approve a trade that can only fail.
+    if ((await read<bigint>({ ...cash, functionName: 'balanceOf', args: [account] })) < amount) {
+      throw new Error(`Not enough ${CASH_TOKEN.symbol} in your wallet for this trade.`);
+    }
     if ((await read<bigint>({ ...cash, functionName: 'allowance', args: [account, data!.address] })) < amount) {
       await write({ ...cash, functionName: 'approve', args: [data!.address, amount] });
     }
@@ -927,7 +931,7 @@ export default function OptionsPage() {
 
       <p className="text-xs text-muted-foreground">
         Testnet only. European, cash-settled options on test tokens with no value. Settlement uses the first exchange
-        price pushed at or after expiry (Friday 21:00 UTC). Onchain prices update about once an hour, around the clock, so quotes can lag
+        price pushed at or after expiry (Friday 21:00 UTC). Onchain prices update when they move (checked every minute, around the clock), so quotes can lag
         the live market.
         {data?.address && (
           <>

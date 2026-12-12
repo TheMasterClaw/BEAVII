@@ -7,7 +7,7 @@ import { ArrowRight, Droplets, ExternalLink, Plus, RefreshCw, Wallet } from 'luc
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { BASE_SEPOLIA, explorerUrl } from '@/config/base-sepolia';
+import { BASE_SEPOLIA, CASH_TOKEN, explorerUrl } from '@/config/base-sepolia';
 import { bpsToPct } from '@/lib/etf-shared';
 import type { Portfolio } from '@/lib/etf';
 import { txErrorMessage, useInjectedWallet } from '@/hooks/use-injected-wallet';
@@ -211,12 +211,12 @@ export default function PortfolioPage() {
         </Card>
       )}
 
-      {tokens.length > 0 && (
+      {data && (tokens.length > 0 || data.cash > 0) && (
         <Card>
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div>
-              <CardTitle className="text-base">Stocks in your wallet</CardTitle>
-              <CardDescription>Tokens you hold directly, valued at the onchain exchange price.</CardDescription>
+              <CardTitle className="text-base">In your wallet</CardTitle>
+              <CardDescription>Test cash and the tokens you hold directly, valued at the onchain exchange price.</CardDescription>
             </div>
             <Button variant="outline" size="sm" asChild>
               <Link href="/dashboard/stocks">Trade stocks</Link>
@@ -234,6 +234,30 @@ export default function PortfolioPage() {
                 </tr>
               </thead>
               <tbody>
+                {data.cash > 0 && (
+                  <tr className="border-b transition-colors last:border-0 hover:bg-secondary/40">
+                    <td className="py-2 pr-4">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-medium" aria-hidden="true">$</span>
+                        <div className="min-w-0">
+                          <div className="truncate font-medium">{CASH_TOKEN.name}</div>
+                          <div className="font-mono text-xs text-muted-foreground">
+                            {CASH_TOKEN.symbol}
+                            <span className="ml-1.5 uppercase">· test cash</span>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-2 pr-4 text-right tabular-nums">{qty(data.cash, 2)}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums">{usd(1)}</td>
+                    <td className="py-2 pr-4 text-right font-medium tabular-nums">{usd(data.cash)}</td>
+                    <td className="py-2 text-right">
+                      <Link className="inline-flex items-center gap-1 underline" href="/dashboard/etfs">
+                        Buy an ITF <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    </td>
+                  </tr>
+                )}
                 {tokens.map((t) => (
                   <tr key={t.token} className="border-b transition-colors last:border-0 hover:bg-secondary/40">
                     <td className="py-2 pr-4">

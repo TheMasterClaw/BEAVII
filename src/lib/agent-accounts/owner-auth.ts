@@ -1,12 +1,23 @@
-/** Server-only: verify that a request was signed by the owner's wallet (EOA or ERC-1271 smart account). */
+/** Server-only: verify that a request was signed by the owner's wallet (EOA or smart account, deployed or not). */
 import { createHash } from 'node:crypto';
 import { ethers } from 'ethers';
+import { createPublicClient, custom, type Hex } from 'viem';
+import { baseSepolia } from 'viem/chains';
 import { getBaseSepoliaProvider } from '@/lib/stock-vault';
 import { agentStore } from './store';
 import { ownerMessage, type OwnerAction } from './owner-message';
 
 const MAX_AGE_MS = 10 * 60 * 1000;
-const ERC1271 = new ethers.Interface(['function isValidSignature(bytes32 hash, bytes signature) view returns (bytes4)']);
+
+// viem over the app's failover provider: verifyMessage checks ERC-1271 and ERC-6492 in one eth_call.
+let chainClient: ReturnType<typeof makeChainClient> | null = null;
+function makeChainClient() {
+  const provider = getBaseSepoliaProvider();
+  return createPublicClient({
+    chain: baseSepolia,
+    transport: custom({ request: ({ method, params }) => provider.send(method, (params ?? []) as unknown[]) }),
+  });
+}
 
 export class OwnerAuthError extends Error {}
 
@@ -32,19 +43,20 @@ export async function verifyOwner(p: {
   if (!(await agentStore().claimOnce(`sig:${id}`, Math.ceil(MAX_AGE_MS / 1000) + 120))) throw new OwnerAuthError('signature already used');
 }
 
-/** True if `signature` over `message` comes from `owner` (EOA, or ERC-1271 smart account on Base Sepolia). */
+/**
+ * True if `signature` over `message` comes from `owner`: an EOA, a deployed smart account (ERC-1271), or a smart
+ * account not deployed yet (ERC-6492). Reown email/social logins are smart accounts that stay undeployed until their
+ * first transaction, so a new user's first signature is the 6492 kind.
+ */
 export async function signedBy(owner: string, message: string, signature: string) {
   try {
     if (ethers.verifyMessage(message, signature).toLowerCase() === owner.toLowerCase()) return true;
   } catch {
-    // not an EOA signature; try ERC-1271 below
+    // not a plain EOA signature; ask the chain below
   }
   try {
-    const provider = getBaseSepoliaProvider();
-    if ((await provider.getCode(owner)) === '0x') return false;
-    const data = ERC1271.encodeFunctionData('isValidSignature', [ethers.hashMessage(message), signature]);
-    const res = await provider.call({ to: owner, data });
-    return res.slice(0, 10).toLowerCase() === '0x1626ba7e';
+    chainClient ??= makeChainClient();
+    return await chainClient.verifyMessage({ address: ethers.getAddress(owner) as Hex, message, signature: signature as Hex });
   } catch {
     return false;
   }

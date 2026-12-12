@@ -22,7 +22,7 @@ export const cachedListEtfs = unstable_cache(async (manager: string | null) => l
 });
 
 /** Public (account-less) detail. Callers must pass a checksummed address so one ITF has one cache key. */
-export const cachedEtfDetail = unstable_cache(async (address: string) => readEtfDetail(address, null), ['etfs:detail:v1'], {
+export const cachedEtfDetail = unstable_cache(async (address: string) => readEtfDetail(address, null), ['etfs:detail:v2'], {
   revalidate: DETAIL_TTL,
   tags: [ETFS_TAG],
 });

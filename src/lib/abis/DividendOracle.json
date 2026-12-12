@@ -1,0 +1,421 @@
+{
+  "contractName": "DividendOracle",
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "exchange_",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "agent_",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "owner_",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "BadBounds",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "LengthMismatch",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotAgent",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnableInvalidOwner",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "name": "OwnableUnauthorizedAccount",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "authorized",
+          "type": "bool"
+        }
+      ],
+      "name": "AgentUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amountPerToken",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "exDate",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "index",
+          "type": "uint256"
+        }
+      ],
+      "name": "DividendPosted",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amountPerToken",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "exDate",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "enum DividendOracle.SkipReason",
+          "name": "reason",
+          "type": "uint8"
+        }
+      ],
+      "name": "DividendSkipped",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "bps",
+          "type": "uint256"
+        }
+      ],
+      "name": "MaxYieldUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "MAX_BACKDATE",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "MAX_YIELD_CAP_BPS",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "MIN_GAP",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "authorizedAgents",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "amountPerToken",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "exDate",
+          "type": "uint256"
+        }
+      ],
+      "name": "check",
+      "outputs": [
+        {
+          "internalType": "enum DividendOracle.SkipReason",
+          "name": "",
+          "type": "uint8"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "dividendIndex",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "exchange",
+      "outputs": [
+        {
+          "internalType": "contract IDividendPriceSource",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "lastExDate",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "maxYieldBps",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address[]",
+          "name": "tokens",
+          "type": "address[]"
+        },
+        {
+          "internalType": "uint256[]",
+          "name": "amountsPerToken",
+          "type": "uint256[]"
+        },
+        {
+          "internalType": "uint256[]",
+          "name": "exDates",
+          "type": "uint256[]"
+        }
+      ],
+      "name": "postDividends",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "accepted",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "renounceOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "agent",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "authorized",
+          "type": "bool"
+        }
+      ],
+      "name": "setAgentAuthorization",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "bps",
+          "type": "uint256"
+        }
+      ],
+      "name": "setMaxYieldBps",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x60a03461014d57601f610a5f38819003918201601f19168301916001600160401b038311848410176101515780849260609460405283398101031261014d5761004781610165565b9061005460208201610165565b906001600160a01b039061006a90604001610165565b1691821561013a575f80546001600160a01b031981168517825560405194916001600160a01b03909116907f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e09080a36101f46001556001600160a01b039081166080521690816100f4575b6040516108e5908161017a82396080518181816101b501526107720152f35b60207fe9426c05342415a2258554b212d5c628e522888281554af132005b419bfb43b991835f526004825260405f20600160ff1982541617905560018152a25f806100d5565b631e4fbdf760e01b5f525f60045260245ffd5b5f80fd5b634e487b7160e01b5f52604160045260245ffd5b51906001600160a01b038216820361014d5756fe60806040526004361015610011575f80fd5b5f3560e01c80630911e8641461061957806345e7d324146105fc578063715018a6146105a557806374319e791461056d57806377c75b61146105505780638da5cb5b146105295780638e07b061146102e75780638f5d8b1a1461027357806398827c9a146102395780639ab9957114610201578063b6019ca7146101e4578063d2f7265a146101a0578063ee73802114610184578063efd76065146101475763f2fde38b146100be575f80fd5b34610143576020366003190112610143576100d7610696565b6100df610889565b6001600160a01b03168015610130575f80546001600160a01b03198116831782556001600160a01b0316907f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e09080a3005b631e4fbdf760e01b5f525f60045260245ffd5b5f80fd5b34610143576020366003190112610143576001600160a01b03610168610696565b165f526004602052602060ff60405f2054166040519015158152f35b34610143575f3660031901126101435760206040516109c48152f35b34610143575f366003190112610143576040517f00000000000000000000000000000000000000000000000000000000000000006001600160a01b03168152602090f35b34610143575f36600319011261014357602060405162278d008152f35b34610143576020366003190112610143576001600160a01b03610222610696565b165f526002602052602060405f2054604051908152f35b34610143576060366003190112610143576020610264610257610696565b604435906024359061070e565b61027160405180926106dd565bf35b346101435760203660031901126101435760043561028f610889565b801580156102dc575b6102cd576020817f5994d6c4b3565eb15752a9500d0181874acb081e8bd7676147e482a4387daafc92600155604051908152a1005b63f75d8a9360e01b5f5260045ffd5b506109c48111610298565b346101435760603660031901126101435760043567ffffffffffffffff8111610143576103189036906004016106ac565b60243567ffffffffffffffff8111610143576103389036906004016106ac565b60449391933567ffffffffffffffff81116101435761035b9036906004016106ac565b9460018060a01b035f541633141580610512575b610503575f948381148015906104f9575b6104ea57939291905f945b80861061039d57602087604051908152f35b9091929394956103ae8783886106ea565b356001600160a01b03811680820361014357896103e78a936103de6103d4868c8b6106ea565b359c8d948b6106ea565b359b8c9161070e565b60048110156104d6578061048f5750815f5260036020528960405f2055815f52600260205260405f2080549082820180921161047b57555f19841461047b5760607f5309ceef351bcf2e3633c525e3e27d7de172079a9c8664f591e2b000b6e21c569160018096019b845f52600260205260405f20549060405192835260208301526040820152a25b01949392919061038b565b634e487b7160e01b5f52601160045260245ffd5b7f94dfe823f6ed0eeac1f6dce03d8ae455c383c877c74f5194b1632ebb55259192916104d06060926001979d604051938452602084015260408301906106dd565ba2610470565b634e487b7160e01b5f52602160045260245ffd5b631fec674760e31b5f5260045ffd5b5086811415610380565b630d9ab13f60e01b5f5260045ffd5b50335f52600460205260ff60405f2054161561036f565b34610143575f366003190112610143575f546040516001600160a01b039091168152602090f35b34610143575f366003190112610143576020604051621a5e008152f35b34610143576020366003190112610143576001600160a01b0361058e610696565b165f526003602052602060405f2054604051908152f35b34610143575f366003190112610143576105bd610889565b5f80546001600160a01b0319811682556001600160a01b03167f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e08280a3005b34610143575f366003190112610143576020600154604051908152f35b3461014357604036600319011261014357610632610696565b602435908115158092036101435760207fe9426c05342415a2258554b212d5c628e522888281554af132005b419bfb43b99161066c610889565b60018060a01b031692835f526004825260405f2060ff1981541660ff8316179055604051908152a2005b600435906001600160a01b038216820361014357565b9181601f840112156101435782359167ffffffffffffffff8311610143576020808501948460051b01011161014357565b9060048210156104d65752565b91908110156106fa5760051b0190565b634e487b7160e01b5f52603260045260245ffd5b8115610881576001600160a01b03165f81815260036020526040902054909242811191821561086a575b821561083d575b50506108365761271081029081046127100361047b576040516315d5220f60e31b815260048101929092526020826024817f00000000000000000000000000000000000000000000000000000000000000006001600160a01b03165afa91821561082b575f926107cd575b506001549182810292818404149015171561047b57116107c8575f90565b600390565b90915060203d602011610824575b601f8101601f1916820167ffffffffffffffff811183821017610810576020918391604052810103126101435751905f6107aa565b634e487b7160e01b5f52604160045260245ffd5b503d6107db565b6040513d5f823e3d90fd5b5050600290565b80151592509082610852575b50505f8061073f565b909150621a5e00820180921161047b57105f80610849565b915062278d00810180821161047b57421191610738565b505050600190565b5f546001600160a01b0316330361089c57565b63118cdaa760e01b5f523360045260245ffdfea2646970667358221220b999e729f1437a1085ee931e077626214a25c86e5bd7668fd0dcfe2e585131ab64736f6c634300081c0033"
+}

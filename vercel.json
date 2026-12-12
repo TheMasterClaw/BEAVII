@@ -1,4 +1,7 @@
 {
   "framework": "nextjs",
-  "crons": [{ "path": "/api/stocks/agent", "schedule": "15 21 * * *" }]
+  "crons": [
+    { "path": "/api/stocks/agent", "schedule": "15 21 * * *" },
+    { "path": "/api/stocks/agent?task=dividends", "schedule": "0 22 * * *" }
+  ]
 }

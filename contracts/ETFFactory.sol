@@ -31,6 +31,8 @@ contract ETFFactory is Ownable {
     address public treasury;
     uint256 public protocolFeeBps;
     address public defaultAgent; // protocol rebalancing bot, authorized on new vaults (manager can revoke)
+    /// @notice Source of underlying-stock dividends for every vault of this factory (0 = none). Vaults read it live.
+    address public dividendOracle;
 
     address[] internal vaults;
     mapping(address => bool) public isVault;
@@ -40,6 +42,7 @@ contract ETFFactory is Ownable {
     event TreasuryUpdated(address indexed treasury);
     event ProtocolFeeUpdated(uint256 bps);
     event DefaultAgentUpdated(address indexed agent);
+    event DividendOracleUpdated(address indexed oracle);
 
     error FeeTooHigh();
 
@@ -82,6 +85,11 @@ contract ETFFactory is Ownable {
     function setDefaultAgent(address agent) external onlyOwner {
         defaultAgent = agent;
         emit DefaultAgentUpdated(agent);
+    }
+
+    function setDividendOracle(address oracle) external onlyOwner {
+        dividendOracle = oracle;
+        emit DividendOracleUpdated(oracle);
     }
 
     // ------------------------------------------------------------------ views
