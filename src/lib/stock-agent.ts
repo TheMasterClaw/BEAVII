@@ -53,11 +53,20 @@ export function withAgentSigner<T>(fn: () => Promise<T>): Promise<T> {
 const MAX_PRICE_MOVE = 0.25;
 
 /**
+ * Incremental sync (the per-minute schedule): push a token only when its price moved at least PRICE_MIN_MOVE_BPS
+ * from the onchain price, or its onchain price is older than PRICE_REFRESH_SEC. Pushing all ~415 prices every minute
+ * would cost ~0.06 testnet ETH a day; most of them have not moved (markets closed, or under a tick).
+ */
+const MIN_MOVE = Math.max(0, Number(process.env.PRICE_MIN_MOVE_BPS ?? 10)) / 10_000;
+const REFRESH_SEC = Math.max(60, Number(process.env.PRICE_REFRESH_SEC ?? 3600));
+
+/**
  * Push a live price for every listed test stock onto the shared StockExchange:
  * Coinbase NAV where published, else underlying market price x multiplier. Batched ~100 per tx.
  */
-export async function syncPrices(opts: { force?: boolean } = {}) {
+export async function syncPrices(opts: { force?: boolean; onlyChanged?: boolean } = {}) {
   const result = await withAgentSigner(() => syncPricesUnlocked(opts));
+  if (!result.updated) return result; // nothing moved: NAVs and caches are unchanged
   invalidateEtfCache(); // every ITF's NAV just moved
   // NAV only moves when prices do, so snapshot it now for the history charts. Best effort: never fails the sync.
   await recordNavSnapshots().catch((e) => console.error('nav history: snapshot after price sync failed', e));
@@ -83,7 +92,8 @@ async function fetchLivePrices(): Promise<{ rows: PriceRow[]; errors: string[]; 
   const [stocks, cryptos, baseTokens, dex, stockDex] = await Promise.all([
     fetchAllStockPrices(0).catch((e) => (errors.push(`stocks: ${(e as Error).message}`), null)),
     CRYPTOS.length
-      ? getQuotesById(CRYPTOS.map((c) => c.cmcId!).filter(Boolean)).catch((e) => (errors.push(`crypto: ${(e as Error).message}`), null))
+      ? // Cached 5 min: an uncached quote per sync would spend ~1,440 CMC credits a day on the per-minute schedule.
+        getQuotesById(CRYPTOS.map((c) => c.cmcId!).filter(Boolean), 300).catch((e) => (errors.push(`crypto: ${(e as Error).message}`), null))
       : Promise.resolve(null),
     // Second source for market-derived stock prices: CMC's quote for the real token on Base mainnet. Optional.
     getBaseTokenizedStocks().catch((e) => (errors.push(`reference: ${(e as Error).message}`), null)),
@@ -123,7 +133,7 @@ async function fetchLivePrices(): Promise<{ rows: PriceRow[]; errors: string[]; 
   return { rows, errors, reference };
 }
 
-async function syncPricesUnlocked({ force = false }: { force?: boolean } = {}) {
+async function syncPricesUnlocked({ force = false, onlyChanged = false }: { force?: boolean; onlyChanged?: boolean } = {}) {
   if (!HAS_EXCHANGE) throw new Error('StockExchange not deployed yet');
   const { rows: fetched, errors, reference } = await fetchLivePrices();
   if (errors.length) console.warn('price sync: a price source failed', errors);
@@ -139,21 +149,31 @@ async function syncPricesUnlocked({ force = false }: { force?: boolean } = {}) {
     live.flatMap((s) => [
       { target: EXCHANGE_ADDRESS, iface: exchangeIface, fn: 'isListed', args: [s.address] },
       { target: EXCHANGE_ADDRESS, iface: exchangeIface, fn: 'price', args: [s.address] },
+      { target: EXCHANGE_ADDRESS, iface: exchangeIface, fn: 'priceUpdatedAt', args: [s.address] },
     ]),
   );
   const held: { symbol: string; onchain: number; next: number }[] = [];
+  const nowSec = Math.floor(Date.now() / 1000);
+  let listed = 0;
+  let unchanged = 0;
   const rows = live.filter((s, i) => {
-    if (!state[i * 2]) return false;
-    const onchain = Number(state[i * 2 + 1] ?? 0n) / 1e8;
+    if (!state[i * 3]) return false;
+    listed++;
+    const onchain = Number(state[i * 3 + 1] ?? 0n) / 1e8;
     const next = s.price;
     if (!force && onchain > 0 && Math.abs(next / onchain - 1) > MAX_PRICE_MOVE) {
       held.push({ symbol: s.symbol, onchain, next });
       return false;
     }
+    const age = nowSec - Number(state[i * 3 + 2] ?? 0n);
+    if (onlyChanged && onchain > 0 && age < REFRESH_SEC && Math.abs(next / onchain - 1) < MIN_MOVE) {
+      unchanged++;
+      return false;
+    }
     return true;
   });
   if (held.length) console.warn(`price sync: held back ${held.length} moves over ${MAX_PRICE_MOVE * 100}%`, held.slice(0, 20));
-  if (!rows.length) throw new Error(`No listed tokens with prices${errors.length ? ` (${errors.join('; ')})` : ''}`);
+  if (!listed) throw new Error(`No listed tokens with prices${errors.length ? ` (${errors.join('; ')})` : ''}`);
 
   let nonce = await signer.getNonce('pending');
   const txs = [];
@@ -162,13 +182,15 @@ async function syncPricesUnlocked({ force = false }: { force?: boolean } = {}) {
     txs.push(await priceTarget.setPrices(batch.map((s) => s.address), batch.map((s) => toPrice8(s.price)), { nonce: nonce++ }));
   }
   const receipts = await Promise.all(txs.map((t) => t.wait()));
+  // txs is empty when an incremental sync found nothing to push.
   const skipped = PRICE_GUARD_ADDRESS ? guardSkips(receipts) : [];
   if (skipped.length) console.warn(`price sync: the price guard skipped ${skipped.length} out-of-band updates`, skipped.slice(0, 20));
   const count = (src: PriceRow['source']) => rows.filter((s) => s.source === src).length;
   return {
     txHashes: txs.map((t) => t.hash),
-    txHash: txs[txs.length - 1].hash,
+    txHash: txs.length ? txs[txs.length - 1].hash : null,
     updated: rows.length,
+    unchanged,
     fromNav: count('nav'),
     fromMarket: count('market'),
     fromOnchain: count('onchain'),

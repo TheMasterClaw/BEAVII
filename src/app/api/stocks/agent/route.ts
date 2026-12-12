@@ -11,8 +11,10 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 /**
- * GET  /api/stocks/agent            -> sync NAV prices (hourly at :15 from .github/workflows/price-sync.yml; the daily
- *                                       21:15 UTC Vercel cron in vercel.json is the backstop)
+ * GET  /api/stocks/agent            -> incremental price sync: only prices that moved >= PRICE_MIN_MOVE_BPS or are older
+ *                                       than PRICE_REFRESH_SEC. Every minute from Supabase pg_cron
+ *                                       (supabase/migrations/20261212000000_price_sync_cron.sql); the daily 21:15 UTC
+ *                                       Vercel cron in vercel.json is the backstop
  *   21:15 UTC is after the US close in both EST (16:15 ET) and EDT (17:15 ET), so stocks get settled closing prices
  *   instead of noisy opening ticks, and Friday's sync lands 15 min after option expiry (Fri 21:00 UTC), settling
  *   expired options on Friday's close. Crypto trades 24/7 and just takes the price at that time. The exchange
@@ -28,7 +30,7 @@ export async function GET(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   if (!HAS_EXCHANGE) return NextResponse.json({ error: 'StockExchange not deployed' }, { status: 503 });
   try {
-    const prices = await syncPrices();
+    const prices = await syncPrices({ onlyChanged: true });
     // Options settle at the first price pushed after expiry, so settle right after each sync. Best effort.
     const options = await settleExpiredOptions().catch((e) => {
       console.error('options: settle after price sync failed', e);

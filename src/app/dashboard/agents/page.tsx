@@ -199,17 +199,51 @@ export default function AgentsPage() {
       {newKey && <KeyReveal name={newKey.name} apiKey={newKey.key} onClose={() => setNewKey(null)} />}
 
       {!account ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Log in to manage agents</CardTitle>
-            <CardDescription>Your wallet owns your agents: it signs to create them, revoke keys and withdraw their funds.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button onClick={connect}>
-              <Wallet className="mr-1 h-4 w-4" /> Connect wallet
-            </Button>
-          </CardContent>
-        </Card>
+        <>
+          <ol className="grid gap-4 md:grid-cols-3">
+            {AGENT_STEPS.map(([title, body], i) => (
+              <li key={title} className="rounded-lg border bg-card p-5">
+                <span className="font-display text-4xl leading-none text-brand">{i + 1}</span>
+                <h2 className="mt-3 font-semibold">{title}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{body}</p>
+              </li>
+            ))}
+          </ol>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5" /> The leash
+              </CardTitle>
+              <CardDescription>Every permission is onchain, set by your wallet, and revocable at any time.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="divide-y text-sm">
+                {AGENT_LIMITS.map(([k, v]) => (
+                  <li key={k} className="grid gap-1 py-2.5 sm:grid-cols-[14rem_1fr]">
+                    <span className="font-medium">{k}</span>
+                    <span className="text-muted-foreground">{v}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Log in to create an agent</CardTitle>
+              <CardDescription>Your wallet owns your agents: it signs to create them, revoke keys and withdraw their funds.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap items-center gap-4">
+              <Button onClick={connect}>
+                <Wallet className="mr-1 h-4 w-4" /> Connect wallet
+              </Button>
+              <a href="/api/agents/v1/openapi.json" target="_blank" rel="noreferrer" className="font-mono text-xs underline underline-offset-4 hover:text-brand">
+                API reference (OpenAPI)
+              </a>
+            </CardContent>
+          </Card>
+        </>
       ) : (
         <>
           <Card>
@@ -253,6 +287,20 @@ export default function AgentsPage() {
     </div>
   );
 }
+
+const AGENT_STEPS = [
+  ['Create an agent', 'Sign one message (no gas). You get an API key, shown once, and the agent gets its own wallet.'],
+  ['Plug it in', 'Paste the key into Claude, Cursor or any MCP client, or call the REST API from your own bot.'],
+  ['Set its leash', 'Fund it directly, or let it use your funds only up to the limits you sign onchain.'],
+] as const;
+
+const AGENT_LIMITS = [
+  ['Max per trade', 'A USD cap on any single buy or sell.'],
+  ['Spend allowance', `How much of your ${CASH_TOKEN.symbol} it may spend; what it buys comes straight to you.`],
+  ['Sell cap', 'How many shares of each ITF it may sell for you; the cash comes back to you.'],
+  ['Rebalance rights', 'Per ITF you manage: let it rebalance toward your target weights, nothing more.'],
+  ['Kill switch', 'Rotate its key, revoke it, or withdraw what it holds back to your wallet at any time.'],
+] as const;
 
 type Actions = {
   fundCash: (a: AgentStatus, amount: string) => void;
